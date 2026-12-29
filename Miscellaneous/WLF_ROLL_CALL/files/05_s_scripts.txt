@@ -1,0 +1,605 @@
+===== FILE: s1.py (780 bytes) =====
+from lib import *
+def vis(l):
+    m=c=0
+    for x in l:
+        if x>m:m=x;c+=1
+    return c
+d=json.loads(pages[1][2])['data']
+P=list(itertools.permutations(range(1,7)))
+g={(a,b):v for a,b,v in d['givens']}
+R=[[p for p in P if all(p[c]==v for (a,c),v in g.items() if a==i) and vis(p)==d['left'][i] and vis(p[::-1])==d['right'][i]] for i in range(6)]
+sols=[]
+def go(rs):
+    i=len(rs)
+    for c in range(6):
+        col=[r[c] for r in rs]
+        if len(set(col))<len(col):return
+    if i==6:
+        if all(vis([r[c] for r in rs])==d['top'][c] and vis([r[c] for r in rs][::-1])==d['bottom'][c] for c in range(6)): sols.append([list(r) for r in rs])
+        return
+    for p in R[i]:go(rs+[p])
+go([])
+print(len(sols),sols)
+for s in sols:
+    pt=dec(2,s); print(pt and pt.decode())
+
+===== FILE: s2.py (623 bytes) =====
+from lib import *
+d=load(2)['data']
+H={(r,c):l for r,c,l in d['horizontal']};V={(r,c):l for r,c,l in d['vertical']}
+g={(r,c):v for r,c,v in d['givens']}
+G=[[0]*6 for _ in range(6)];S=[]
+def ok(r,c,v):
+    if g.get((r,c),v)!=v or v in G[r][:c] or any(G[i][c]==v for i in range(r)):return False
+    if (r,c-1) in H and (G[r][c-1]<v)!=H[(r,c-1)]:return False
+    if (r-1,c) in V and (G[r-1][c]<v)!=V[(r-1,c)]:return False
+    return True
+def go(k):
+    if k==36:S.append([x[:] for x in G]);return
+    r,c=divmod(k,6)
+    for v in range(1,7):
+        if ok(r,c,v):G[r][c]=v;go(k+1);G[r][c]=0
+go(0)
+print(len(S))
+submit(2,S[0])
+
+===== FILE: s3.py (642 bytes) =====
+from lib import *
+d=load(3)['data'];g={(r,c):v for r,c,v in d['givens']}
+def ok3(s):return '000' not in s and '111' not in s
+R=[p for p in itertools.product((0,1),repeat=8) if sum(p)==4 and ok3(''.join(map(str,p)))]
+C=[[p for p in R if all(p[c]==v for (a,c),v in g.items() if a==i)] for i in range(8)]
+S=[]
+def go(rs):
+    for c in range(8):
+        s=''.join(str(r[c]) for r in rs)
+        if not ok3(s) or s.count('1')>4 or s.count('0')>4:return
+    if len(rs)==8:
+        if len(set(zip(*rs)))==8:S.append([list(r) for r in rs])
+        return
+    for p in C[len(rs)]:
+        if p not in rs:go(rs+[p])
+go([])
+print(len(S));submit(3,S[0])
+
+===== FILE: s4.py (304 bytes) =====
+from lib import *
+d=load(4)['data'];G=d['regions'];F={tuple(x) for x in d['forbidden']}
+S=[list(p) for p in itertools.permutations(range(8)) if all((i,p[i]) not in F for i in range(8)) and len({G[i][p[i]] for i in range(8)})==8 and all(abs(p[i]-p[i+1])>1 for i in range(7))]
+print(len(S));submit(4,S[0])
+
+===== FILE: s5.py (939 bytes) =====
+from lib import *
+d=load(5)['data'];N=d['size'];cl=d['clues']
+print(d.get('fixed'))
+def cells(r):return {(i,j) for i in range(r[0],r[2]) for j in range(r[1],r[3])}
+cand=[]
+for k,(r,c,a) in enumerate(cl):
+    L=[]
+    for h in range(1,N+1):
+        if a%h:continue
+        w=a//h
+        for t in range(max(0,r-h+1),min(r,N-h)+1):
+            for l in range(max(0,c-w+1),min(c,N-w)+1):
+                R=[t,l,t+h,l+w];s=cells(R)
+                if all((q[0],q[1]) not in s for i,q in enumerate(cl) if i!=k):L.append((R,s))
+    cand.append(L)
+S=[]
+def go(ch,used):
+    if len(ch)==len(cl):
+        if len(used)==N*N:S.append([ch[i] for i in range(len(cl))])
+        return
+    best=min((k for k in range(len(cl)) if k not in ch),key=lambda k:sum(not(s&used) for R,s in cand[k]))
+    for R,s in cand[best]:
+        if not s&used:
+            ch[best]=R;go(ch,used|s);del ch[best]
+go({},set())
+print(len(S),S[:3]);
+if len(S)==1:submit(5,S[0])
+
+===== FILE: s6.py (382 bytes) =====
+from lib import *
+d=load(6)['data'];N=d['size'];cl=d['clues']
+safe={(r,c) for r,c,_ in cl}
+U=[(r,c) for r in range(N) for c in range(N) if (r,c) not in safe]
+S=[]
+for m in itertools.combinations(U,d['mine_count']):
+    ms=set(m)
+    if all(sum((r+a,c+b) in ms for a in(-1,0,1) for b in(-1,0,1))==v for r,c,v in cl):S.append([list(x) for x in m])
+print(len(U),len(S));submit(6,S[0])
+
+===== FILE: s7.py (870 bytes) =====
+from lib import *
+d=load(7)['data'];N=d['size'];T=[tuple(x) for x in d['trees']];F={tuple(x) for x in d['forbidden']}
+U=[(r,c) for r in range(N) for c in range(N) if (r,c) not in F and (r,c) not in T]
+S=[]
+def match(ts):
+    m={}
+    def aug(i,seen):
+        for t in ts:
+            if abs(t[0]-T[i][0])+abs(t[1]-T[i][1])==1 and t not in seen:
+                seen.add(t)
+                if t not in m or aug(m[t],seen):m[t]=i;return True
+        return False
+    return all(aug(i,set()) for i in range(len(T)))
+for m in itertools.combinations(U,len(T)):
+    if [sum(r==i for r,c in m) for i in range(N)]!=d['row_counts'] or [sum(c==i for r,c in m) for i in range(N)]!=d['col_counts']:continue
+    if any(max(abs(a[0]-b[0]),abs(a[1]-b[1]))<2 for a,b in itertools.combinations(m,2)):continue
+    if match(m):S.append([list(x) for x in m])
+print(len(S),S);submit(7,S[0])
+
+===== FILE: s8.py (275 bytes) =====
+from lib import *
+d=load(8)['data'];st=[[(int(m,16),k) for m,k in p] for p in d['statements']]
+S=[[i for i in range(18) if h>>i&1] for h in range(1<<18) if all(all((bin(h&m).count('1')==k)==bool(h>>i&1) for m,k in p) for i,p in enumerate(st))]
+print(len(S),S);submit(8,S[0])
+
+===== FILE: s9.py (186 bytes) =====
+from lib import *
+g=load(9)['data']['guesses']
+S=[list(p) for p in itertools.permutations(range(9)) if all(sum(a==b for a,b in zip(p,q))==k for q,k in g)]
+print(len(S),S);submit(9,S[0])
+
+===== FILE: s10.py (350 bytes) =====
+from lib import *
+E=load(10)['data']['equations'];S=[]
+for p in itertools.permutations(range(8),8):
+    m=dict(zip('ABCDEFGH',p))
+    def v(w):
+        n=0
+        for ch in w:n=n*8+m[ch]
+        return n
+    if all(len(w)==1 or m[w[0]] for e in E for w in e) and all(v(a)+v(b)==v(c) for a,b,c in E):S.append(list(p))
+print(len(S),S);submit(10,S[0])
+
+===== FILE: s11.py (497 bytes) =====
+from lib import *
+d=load(11)['data'];R=d['rows'];C=d['columns']
+pre={c[:i] for c in C for i in range(7)};S=[]
+def go(g):
+    if len(g)==6:
+        cols=[''.join(x[i] for x in g) for i in range(6)]
+        if len(set(cols))==6:S.append(list(g))
+        return
+    for w in R:
+        i=len(g)
+        if w in g or any(r==i and w[c]!=v for r,c,v in d['fixed']):continue
+        if all(''.join(x[j] for x in g+[w]) in pre for j in range(6)):go(g+[w])
+go([])
+print(len(S),S[:5]);
+if S:submit(11,S[0])
+
+===== FILE: s12.py (1113 bytes) =====
+from lib import *
+d=load(12)['data'];N=7;W={tuple(x) for x in d['water']}
+P={}
+for L in set(d['fleet']):
+    s=set()
+    for r in range(N):
+        for c in range(N):
+            for dr,dc in((0,1),(1,0)):
+                x=frozenset((r+dr*i,c+dc*i) for i in range(L))
+                if all(a<N and b<N and (a,b) not in W and d['rows'][a] and d['columns'][b] for a,b in x) and all(sum(a==i for a,b in x)<=d['rows'][i] and sum(b==i for a,b in x)<=d['columns'][i] for i in range(N)):s.add(x)
+    P[L]=list(s)
+S=set()
+def halo(s):return {(a+i,b+j) for a,b in s for i in(-1,0,1) for j in(-1,0,1)}
+def go(k,occ,bl):
+    if k==len(d['fleet']):
+        if [sum(a==i for a,b in occ) for i in range(N)]==d['rows'] and [sum(b==i for a,b in occ) for i in range(N)]==d['columns']:S.add(tuple(sorted(occ)))
+        return
+    for x in P[d['fleet'][k]]:
+        if not x&bl and all(sum(a==i for a,b in occ|x)<=d['rows'][i] and sum(b==i for a,b in occ|x)<=d['columns'][i] for i in range(N)):go(k+1,occ|x,bl|halo(x))
+go(0,frozenset(),frozenset())
+S=[[list(c) for c in s] for s in S];print(len(S),S)
+if len(S)==1:submit(12,S[0])
+
+===== FILE: s13.py (805 bytes) =====
+from lib import *
+d=load(13)['data'];E=d['edges'];D=d['degree'];F=dict(map(tuple,d['fixed']));n=len(D);S=[]
+rem=[sum(i in e for e in E) for i in range(n)]
+def go(k,x,deg):
+    if k==len(E):
+        if deg==D:
+            seen={0};st=[0]
+            while st:
+                a=st.pop()
+                for (u,v),m in zip(E,x):
+                    for p,q in((u,v),(v,u)):
+                        if m and p==a and q not in seen:seen.add(q);st.append(q)
+            if len(seen)==n:S.append(x)
+        return
+    u,v=E[k];rem[u]-=1;rem[v]-=1
+    for m in ([F[k]] if k in F else (0,1,2)):
+        deg[u]+=m;deg[v]+=m
+        if all(deg[i]<=D[i] and D[i]-deg[i]<=2*rem[i] for i in(u,v)):go(k+1,x+[m],deg)
+        deg[u]-=m;deg[v]-=m
+    rem[u]+=1;rem[v]+=1
+go(0,[],[0]*n)
+print(len(S),S[:3]);submit(13,S[0])
+
+===== FILE: s14.py (563 bytes) =====
+from lib import *
+d=load(14)['data'];N=d['size'];M=[tuple(x) for x in d['mirrors']];S=[]
+def ray(s,b):
+    r,c,dr=s;seen=set();n=0
+    while True:
+        a,e=((0,1),(1,0),(0,-1),(-1,0))[dr];r+=a;c+=e;n+=1
+        if not(0<=r<N and 0<=c<N):return [r,c,n]
+        if (r,c) in b:dr=3-dr if b[(r,c)]==0 else dr^1
+        if (r,c,dr) in seen:return [-9,-9,n]
+        seen.add((r,c,dr))
+for bits in itertools.product((0,1),repeat=len(M)):
+    b=dict(zip(M,bits))
+    if all(ray(s,b)==t for s,t in d['probes']):S.append(list(bits))
+print(len(S),S)
+if S:submit(14,S[0])
+
+===== FILE: s15.py (1138 bytes) =====
+from lib import *
+d=load(15)['data'];N=d['size'];B={tuple(x) for x in d['black']}
+W=[(r,c) for r in range(N) for c in range(N) if (r,c) not in B]
+runs=[([tuple(x) for x in c],s) for c,s in d['runs']]
+fx={tuple(a):v for a,v in d['fixed']}
+dom={w:({fx[w]} if w in fx else set(range(1,10))) for w in W}
+S=[]
+def prop(dom):
+    ch=True
+    while ch:
+        ch=False
+        for cs,s in runs:
+            sup=[set() for _ in cs]
+            def rec(i,used,t):
+                if i==len(cs):return t==s
+                ok=False
+                for v in dom[cs[i]]:
+                    if v not in used and t+v<=s and rec(i+1,used|{v},t+v):sup[i].add(v);ok=True
+                return ok
+            rec(0,frozenset(),0)
+            for c,u in zip(cs,sup):
+                if not u:return False
+                if u!=dom[c]:dom[c]=u;ch=True
+    return True
+def go(dom):
+    if len(S)>1 or not prop(dom):return
+    o=[w for w in W if len(dom[w])>1]
+    if not o:S.append([next(iter(dom[w])) for w in W]);return
+    w=min(o,key=lambda w:len(dom[w]))
+    for v in dom[w]:
+        e=dict(dom);e[w]={v};go(e)
+go(dom)
+print(len(S),S);submit(15,S[0])
+
+===== FILE: s16.py (1406 bytes) =====
+from lib import *
+d=load(16)['data'];E=[[tuple(a),tuple(b)] for a,b in d['edges']];F=dict(map(tuple,d['fixed']))
+C=[]
+for r in range(5):
+    for c in range(5):
+        idx=[i for i,(a,b) in enumerate(E) if all(r<=p[0]<=r+1 and c<=p[1]<=c+1 for p in(a,b))]
+        C.append((idx,{d['clues'][r][c]}))
+for v in {p for e in E for p in e}:C.append(([i for i,e in enumerate(E) if v in e],{0,2}))
+S=[]
+def prop(x):
+    ch=True
+    while ch:
+        ch=False
+        for idx,al in C:
+            one=sum(x[i]==1 for i in idx);un=[i for i in idx if x[i] is None]
+            poss={k for k in al if one<=k<=one+len(un)}
+            if not poss:return False
+            if un:
+                if poss=={one}: 
+                    for i in un:x[i]=0
+                    ch=True
+                elif poss=={one+len(un)}:
+                    for i in un:x[i]=1
+                    ch=True
+    return True
+def go(x):
+    if not prop(x):return
+    if None not in x:
+        on=[E[i] for i in range(len(E)) if x[i]]
+        if on:
+            seen={on[0][0]};ch=True
+            while ch:
+                ch=False
+                for a,b in on:
+                    if (a in seen)!=(b in seen):seen|={a,b};ch=True
+            if seen=={p for e in on for p in e}:S.append(x)
+        return
+    i=x.index(None)
+    for v in(0,1):
+        y=x[:];y[i]=v;go(y)
+go([F.get(i) for i in range(len(E))])
+print(len(S));submit(16,S[0])
+
+===== FILE: s17.py (360 bytes) =====
+from lib import *
+d=load(17)['data'];B={tuple(x) for x in d['blocked']};F=dict(map(tuple,d['fixed']));S=[]
+def go(p):
+    r=len(p)
+    if r==11:S.append(p);return
+    for c in ([F[r]] if r in F else range(11)):
+        if (r,c) not in B and all(c!=q and abs(c-q)!=r-i for i,q in enumerate(p)):go(p+[c])
+go([])
+print(len(S),S[:5]);
+if len(S)==1:submit(17,S[0])
+
+===== FILE: s18.py (715 bytes) =====
+from lib import *
+d=load(18)['data'];G=d['grid'];R,C=len(G),len(G[0])
+fx=[[tuple(a),tuple(b)] for a,b in d['fixed']];S=[]
+key=lambda a,b:tuple(sorted((G[a[0]][a[1]],G[b[0]][b[1]])))
+occ={p for d_ in fx for p in d_};used={key(*p) for p in fx}
+def go(occ,used,acc):
+    if len(occ)==R*C:S.append(sorted(acc));return
+    a=next((r,c) for r in range(R) for c in range(C) if (r,c) not in occ)
+    for b in ((a[0]+1,a[1]),(a[0],a[1]+1)):
+        if b[0]<R and b[1]<C and b not in occ and key(a,b) not in used:
+            go(occ|{a,b},used|{key(a,b)},acc+[sorted([a,b])])
+go(occ,used,[sorted(p) for p in fx])
+S=[[[list(x) for x in p] for p in s] for s in S];print(len(S))
+for s in S:
+    if dec(19,s): submit(18,s);break
+
+===== FILE: s19.py (655 bytes) =====
+from lib import *
+d=load(19)['data'];pos={n:(r,c) for n,r,c in d['givens']};at={p:n for n,p in pos.items()};S=[]
+def go(n,path):
+    if len(S)>50:return
+    if n==26:
+        g=[[0]*5 for _ in range(5)]
+        for i,(r,c) in enumerate(path):g[r][c]=i+1
+        S.append(g);return
+    if path:
+        r,c=path[-1];nx=[(r+a,c+b) for a in(-1,0,1) for b in(-1,0,1) if (a or b) and 0<=r+a<5 and 0<=c+b<5]
+    else:nx=[(r,c) for r in range(5) for c in range(5)]
+    if n in pos:nx=[p for p in nx if p==pos[n]]
+    for p in nx:
+        if p not in path and at.get(p,n)==n:go(n+1,path+[p])
+go(1,[])
+print(len(S))
+for s in S:
+    if dec(20,s):submit(19,s);break
+
+===== FILE: s20.py (591 bytes) =====
+from lib import *
+d=load(20)['data'];P=list(itertools.permutations(range(1,6)));S=[]
+def ok(g,cg):
+    cells,op,t=cg
+    if any(r>=len(g) for r,c in cells):return True
+    v=[g[r][c] for r,c in cells]
+    return {'+':lambda:sum(v),'*':lambda:v[0]*(v[1] if len(v)>1 else 1),'-':lambda:abs(v[0]-v[1]),'=':lambda:v[0]}[op]()==t
+def go(g):
+    if len(g)==5:S.append([list(r) for r in g]);return
+    for p in P:
+        h=g+[p]
+        if all(p[c]!=r[c] for r in g for c in range(5)) and all(ok(h,c) for c in d['cages']):go(h)
+go([])
+print(len(S))
+for s in S:
+    if dec(21,s):submit(20,s);break
+
+===== FILE: s21.py (448 bytes) =====
+from lib import *
+d=load(21)['data'];P=list(itertools.permutations(range(7)));S=[]
+for a in P:
+    for b in P:
+        for c in d['clues']:
+            i,t=c[0],c[1]
+            if t=='sum':
+                if a[i]+b[i]!=c[2]:break
+            elif t=='cross':
+                if a[i]-b[c[2]]!=c[3]:break
+            elif a[i]!=c[2]:break
+        else:S.append([list(a),list(b)])
+print(len(S),S[:4])
+for s in S:
+    if dec(22,s):submit(21,s);break
+
+===== FILE: s22.py (726 bytes) =====
+from lib import *
+d=load(22)['data'];R=d['relations'];T=d['totals'];n=sum(T);S=[]
+def go(x,cnt):
+    if all(x[i] is not None for i in range(n)):S.append(x[:]);return
+    best=None
+    for i in range(n):
+        if x[i] is None:
+            dom=[]
+            for v in range(5):
+                if cnt[v]>=T[v]:continue
+                x[i]=v
+                if all((a*x[p]+b*x[q])%5==val for p,q,a,b,val in R if x[p] is not None and x[q] is not None):dom.append(v)
+                x[i]=None
+            if best is None or len(dom)<len(best[1]):best=(i,dom)
+    i,dom=best
+    for v in dom:
+        x[i]=v;cnt[v]+=1;go(x,cnt);cnt[v]-=1;x[i]=None
+go([None]*n,[0]*5)
+print(len(S))
+for s in S:
+    if dec(23,s):submit(22,s);break
+
+===== FILE: s23.py (630 bytes) =====
+from lib import *
+g=[[0]*9 for _ in range(9)]
+for r,c,v in load(23)['data']['givens']:g[r][c]=v
+S=[]
+def cand(r,c):
+    u=set(g[r])|{g[i][c] for i in range(9)}|{g[r//3*3+i][c//3*3+j] for i in range(3) for j in range(3)}
+    if r==c:u|={g[i][i] for i in range(9)}
+    if r+c==8:u|={g[i][8-i] for i in range(9)}
+    return [v for v in range(1,10) if v not in u]
+def go():
+    e=[(len(cand(r,c)),r,c) for r in range(9) for c in range(9) if not g[r][c]]
+    if not e:S.append([x[:] for x in g]);return
+    _,r,c=min(e)
+    for v in cand(r,c):g[r][c]=v;go();g[r][c]=0
+go()
+print(len(S))
+for s in S:
+    if dec(24,s):submit(23,s);break
+
+===== FILE: s24.py (523 bytes) =====
+from lib import *
+import re
+d=load(24)['data'];R=d['rows'];C=d['columns'];n=len(R);m=len(C)
+def cl(s):return [len(x) for x in re.findall('1+',''.join(map(str,s)))] 
+norm=lambda c:[v for v in c if v]
+rows=[[p for p in itertools.product((0,1),repeat=m) if cl(p)==norm(R[i]) and all(p[c]==v for r,c,v in d['givens'] if r==i)] for i in range(n)]
+S=[[list(x) for x in g] for g in itertools.product(*rows) if all(cl(col)==norm(C[j]) for j,col in enumerate(zip(*g)))]
+print(len(S))
+for s in S:
+    if dec(25,s):submit(24,s);break
+
+===== FILE: s25.py (598 bytes) =====
+from lib import *
+d=load(25)['data'];H={(r,c):k for r,c,k in d['horizontal']};V={(r,c):k for r,c,k in d['vertical']};S=[]
+code=lambda a,b:(abs(a-b)==1)|((a==2*b or b==2*a)<<1)
+P=list(itertools.permutations(range(1,6)))
+def go(g):
+    r=len(g)
+    if r==5:S.append([list(x) for x in g]);return
+    for p in P:
+        if all(p[c]!=q[c] for q in g for c in range(5)) and all(code(p[c],p[c+1])==H[(r,c)] for c in range(4) if (r,c) in H) and (r==0 or all(code(g[-1][c],p[c])==V[(r-1,c)] for c in range(5) if (r-1,c) in V)):go(g+[p])
+go([])
+print(len(S))
+for s in S:
+    if dec(26,s):submit(25,s);break
+
+===== FILE: s26.py (392 bytes) =====
+from lib import *
+d=load(26)['data'];S=[]
+P=list(itertools.permutations(range(1,7)))
+def go(g):
+    n=len(g)
+    if n==6:S.append([list(x) for x in g]);return
+    for p in P:
+        h=g+[p]
+        if all(p[c]!=q[c] for q in g for c in range(6)) and all(h[a][b]+h[c][e]==s for a,b,c,e,s in d['sums'] if max(a,c)==n):go(h)
+go([])
+print(len(S))
+for s in S:
+    if dec(27,s):submit(26,s);break
+
+===== FILE: s27.py (353 bytes) =====
+from lib import *
+cl=load(27)['data']['clues'];S=[]
+P=list(itertools.permutations(range(5)))
+for a in P:
+  for b in P:
+    for c in P:
+        M=[range(5),a,b,c]  # M[attr][person]
+        if all(M[x].index(v)==M[y].index(w) for x,v,y,w in cl):S.append([[a[i],b[i],c[i]] for i in range(5)])
+print(len(S))
+for s in S:
+    if dec(28,s):submit(27,s);break
+
+===== FILE: s28.py (548 bytes) =====
+from lib import *
+d=load(28)['data'];S=[]
+cnt=lambda s:[s.count(k) for k in range(3)]
+R=[[p for p in itertools.product(range(3),repeat=5) if cnt(p)==c] for c in d['rows']]
+def go(g):
+    n=len(g)
+    if n==5:
+        if all(cnt([r[j] for r in g])==d['cols'][j] for j in range(5)):S.append([list(x) for x in g])
+        return
+    for p in R[n]:
+        h=g+[p]
+        if all(cnt([h[r][c],h[r][c+1],h[r+1][c],h[r+1][c+1]])==[a,b,e] for r,c,a,b,e in d['windows'] if r+1==n):go(h)
+go([])
+print(len(S))
+for s in S:
+    if dec(29,s):submit(28,s);break
+
+===== FILE: s29.py (220 bytes) =====
+from lib import *
+cl=load(29)['data']['comparisons']
+S=[list(p) for p in itertools.permutations(range(8)) if all((p[a]<p[b])==bool(v) for a,b,v in cl)]
+print(len(S),S[:5])
+for s in S:
+    if dec(30,s):submit(29,s);break
+
+===== FILE: s30.py (807 bytes) =====
+from lib import *
+d=load(30)['data'];N=d['size'];W={(r,c):k for r,c,k in d['walls']}
+O=[(r,c) for r in range(N) for c in range(N) if (r,c) not in W]
+def see(p):
+    s={p}
+    for a,b in((0,1),(1,0),(0,-1),(-1,0)):
+        r,c=p
+        while True:
+            r+=a;c+=b
+            if not(0<=r<N and 0<=c<N) or (r,c) in W:break
+            s.add((r,c))
+    return s
+V={p:see(p) for p in O};S=[]
+for m in range(1<<len(O)):
+    B={p for i,p in enumerate(O) if m>>i&1}
+    if any(sum((r+a,c+b) in B for a,b in((0,1),(1,0),(0,-1),(-1,0)))!=k for (r,c),k in W.items()):continue
+    if any(V[p]&B!={p} for p in B):continue
+    if all(V[p]&B for p in O) and all(((r,c) in B)==bool(v) for r,c,v in d['anchors']):S.append([list(p) for p in sorted(B)])
+print(len(S),S)
+for s in S:
+    if dec(31,s):submit(30,s);break
+
+===== FILE: s31.py (842 bytes) =====
+from lib import *
+d=load(31)['data'];V=d['values'];N=5;S=[]
+A=[(r,c) for r in range(N) for c in range(N)]
+for sh in itertools.combinations(A,d['shaded_count']):
+    s=set(sh)
+    if any((r+1,c) in s or (r,c+1) in s for r,c in s):continue
+    bad=False
+    for i in range(N):
+        for line in ([(i,j) for j in range(N)],[(j,i) for j in range(N)]):
+            v=[V[r][c] for r,c in line if (r,c) not in s]
+            if len(v)!=len(set(v)):bad=True
+    if bad or any(((r,c) in s)!=bool(b) for r,c,b in d['anchors']):continue
+    op=set(A)-s;st=[next(iter(op))];seen=set(st)
+    while st:
+        r,c=st.pop()
+        for q in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)):
+            if q in op and q not in seen:seen.add(q);st.append(q)
+    if seen==op:S.append([list(x) for x in sh])
+print(len(S),S)
+for s in S:
+    if dec(32,s):submit(31,s);break
+
+===== FILE: s32.py (213 bytes) =====
+from lib import *
+cl=load(32)['data']['clues']
+S=[list(p) for p in itertools.permutations(range(1,9)) if all(sum(p[i] for i in a)==t for a,t in cl)]
+print(len(S),S)
+for s in S:
+    if dec(33,s):submit(32,s);break
+
+===== FILE: s33.py (459 bytes) =====
+from lib import *
+d=load(33)['data'];A={(r,c):b for r,c,b in d['anchors']};S=[]
+free=[(r,c) for r in range(5) for c in range(5) if (r,c) not in A]
+for bits in itertools.product((0,1),repeat=len(free)):
+    g=dict(A);g.update(zip(free,bits))
+    if all(sum(g.get((r+a,c+b),0) for a in(-1,0,1) for b in(-1,0,1))==k for r,c,k in d['clues']):S.append([[g[(r,c)] for c in range(5)] for r in range(5)])
+print(len(S))
+for s in S:
+    if dec(34,s):submit(33,s);break
+
+===== FILE: s34.py (216 bytes) =====
+from lib import *
+cl=load(34)['data']['offsets']
+S=[list(p) for p in itertools.permutations(range(8)) if all(p.index(b)-p.index(a)==k for a,b,k in cl)]
+print(len(S),S)
+for s in S:
+    if dec(35,s):submit(34,s);break
+
+===== FILE: s35.py (213 bytes) =====
+from lib import *
+d=load(35)['data']
+S=[list(p) for p in itertools.product((0,1),repeat=7) if all(sum(p[i] for i in g)%2==v for g,v in d['groups'])]
+print(len(S),S)
+for s in S:
+    if dec(36,s):submit(35,s);break
+

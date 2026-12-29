@@ -1,0 +1,74 @@
+===== FILE: ar.py (588 bytes) =====
+from lib import *
+import base64,hmac,zlib
+meta=json.loads([r for r in rows if r[0]=='archive'][0][2])
+blob=base64.b64decode(''.join(r[2] for r in sorted((r for r in rows if r[0]=='archive_data'),key=lambda r:int(r[1]))))
+tok=open('p36.json','rb').read()
+key=hashlib.sha256(tok).digest();nonce=bytes.fromhex(meta['nonce'])
+st=b''.join(hmac.new(key,nonce+i.to_bytes(4,'big'),hashlib.sha256).digest() for i in range(len(blob)//32+1))
+out=zlib.decompress(bytes(a^b for a,b in zip(blob,st)))
+print(len(out),hashlib.sha256(out).hexdigest()==meta['sha256'])
+open('restored.csv','wb').write(out)
+
+===== FILE: g.py (724 bytes) =====
+import csv,json
+r=list(csv.reader(open('restored.csv',encoding='utf-8')))
+g=[[int(c) for c in x[2]] for x in r if x[0]=='grid']
+S=[]
+def cand(a,b):
+    u=set(g[a])|{g[i][b] for i in range(9)}|{g[a//3*3+i][b//3*3+j] for i in range(3) for j in range(3)}
+    return [v for v in range(1,10) if v not in u]
+def go():
+    e=[(len(cand(a,b)),a,b) for a in range(9) for b in range(9) if not g[a][b]]
+    if not e:S.append([x[:] for x in g]);return
+    _,a,b=min(e)
+    for v in cand(a,b):g[a][b]=v;go();g[a][b]=0
+go()
+gl=sorted((x for x in r if x[0]=='glyph'),key=lambda x:int(x[1]))
+for s in S[:3]:
+    d=''.join((lambda j:j[2][s[j[0]][j[1]]-1])(json.loads(x[2])) for x in gl);print(len(S),d)
+    open('dispatch.txt','w').write(d)
+
+===== FILE: lib.py (991 bytes) =====
+import csv,json,hashlib,sys,itertools
+csv.field_size_limit(10**9)
+rows=list(csv.reader(open(r'C:/Users/ADITYA P.S/Downloads/WLF_Roll_Call.csv',encoding='utf-8')))[1:]
+pages={int(r[1]):r for r in rows if r[0] in ('district','sealed')}
+def dec(n,result,sort=True):
+    d=json.loads(pages[n][2])
+    key=hashlib.sha256(json.dumps(result,separators=(',',':'),ensure_ascii=True,sort_keys=sort).encode()).digest()
+    nonce=bytes.fromhex(d['nonce']);ct=bytes.fromhex(d['ciphertext'])
+    st=b''.join(hashlib.blake2b(nonce+i.to_bytes(4,'big'),key=key,digest_size=32).digest() for i in range(len(ct)//32+1))
+    pt=bytes(a^b for a,b in zip(ct,st))
+    return pt if hashlib.sha256(pt).hexdigest()==d['digest'] else None
+
+def submit(n,result):
+    pt=dec(n+1,result)
+    if pt is None: print('BAD decrypt',n+1,result); return
+    open(f'p{n+1}.json','wb').write(pt)
+    json.dump(result,open(f'r{n}.json','w'))
+    print(pt.decode())
+def load(n): return json.load(open(f'p{n}.json',encoding='utf-8'))
+
+===== FILE: st.py (867 bytes) =====
+import csv,json,base64,zlib,hashlib
+r=list(csv.reader(open('restored.csv',encoding='utf-8')))
+a={}
+for x in r:
+    if x[0]=='archive':
+        s,p,t=map(int,x[1].split(':'));a.setdefault(s,{})[p]=x[2]
+def op(s,prev):
+    b=base64.b64decode(''.join(a[s][p] for p in sorted(a[s])))
+    k=hashlib.shake_256(b'WC'+s.to_bytes(4,'big')+prev.encode()).digest(len(b))
+    return zlib.decompress(bytes(i^j for i,j in zip(b,k))).decode()
+import io
+csv.field_size_limit(10**9)
+def recs(n):return [x for x in csv.reader(io.StringIO(open(f'q{n}.txt',encoding='utf-8').read()))][1:]
+def obs(x):return json.loads(x[3])
+def show(n):
+    for x in recs(n):
+        print('##',x[0],x[1]);print(x[2]);print(x[3][:3500]);print('len',len(x[3]))
+def nxt(n,ans):
+    a='\n'.join(ans);open(f'a{n}.txt','w').write(a)
+    t=op(n+1,a);open(f'q{n+1}.txt','w',encoding='utf-8').write(t);show(n+1)
+

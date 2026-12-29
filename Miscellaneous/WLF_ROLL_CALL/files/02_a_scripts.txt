@@ -1,0 +1,942 @@
+===== FILE: a1.py (1459 bytes) =====
+from st import *
+import io,sys
+csv.field_size_limit(10**9)
+def recs(t):return [x for x in csv.reader(io.StringIO(t))][1:]
+t=open('q1.txt',encoding='utf-8').read();R=recs(t)
+print(len(R))
+def sha(s):return hashlib.sha256(s.encode()).hexdigest()
+o=json.loads(R[0][3])[0]['json']
+T={(s,i):(out,n) for s,i,out,n in o['probes']}
+inv={(s,out):(i,n) for (s,i),(out,n) in T.items()}
+s=0;x=[]
+for y in o['target']:
+    i,s=inv[(s,y)];x.append(i)
+a0=''.join(map(str,x));print(a0,sha(a0)==o['answer_sha256'])
+o=json.loads(R[1][3])[0]['json'];A=o['alphabet'];L=o['original_length'];out={}
+def d2(a,b):
+    p=list(range(len(b)+1))
+    for i,c in enumerate(a,1):
+        q=[i]
+        for j,e in enumerate(b,1):q.append(min(q[-1]+1,p[j]+1,p[j-1]+(c!=e)))
+        p=q
+    return p[-1]
+for rec in o['records']:
+    found=set()
+    for c in rec['copies']:
+        bases=[c[:i]+c[i+1:] for i in range(len(c))] if len(c)==L+1 else [c[:i]+ch+c[i:] for i in range(len(c)+1) for ch in A]
+        for b in bases:
+            for i in range(L):
+                for ch in A:
+                    w=b[:i]+ch+b[i+1:]
+                    if zlib.crc32(w.encode())==rec['crc32'] and all(d2(w,k)<=2 for k in rec['copies']):found.add(w)
+        if found:break
+    print(rec['index'],found);out[rec['index']]=found.pop()
+a1=''.join(out[i] for i in sorted(out));print(a1)
+ans=a0+'\n'+a1
+open('a1.txt','w').write(ans)
+t2=op(2,ans);open('q2.txt','w',encoding='utf-8').write(t2);print(t2[:5000])
+
+===== FILE: a2.py (1526 bytes) =====
+from st import *
+R=recs(2)
+o=obs(R[0])[0]['json'];W=o['weights'];C=o['capacity'];bad={frozenset(p) for p in o['incompatibilities']};n=len(W)
+def subsets(first,rest,cap):
+    # lexicographic order of sorted index vectors
+    def go(cur,start,load):
+        yield cur
+        for k in range(start,len(rest)):
+            i=rest[k]
+            if load+W[i]<=cap and all(frozenset((i,j)) not in bad for j in cur):yield from go(cur+[i],k+1,load+W[i])
+    yield from go([first],0,W[first])
+def pack(rem,k):
+    if not rem:return []
+    if k==0 or sum(W[i] for i in rem)>k*C:return None
+    for s in subsets(rem[0],rem[1:],C):
+        r=pack([i for i in rem if i not in s],k-1)
+        if r is not None:return [s]+r
+k=1
+while (p:=pack(list(range(n)),k)) is None:k+=1
+b0=f"{len(p)}|"+';'.join(','.join(map(str,s)) for s in p);print(b0)
+o=obs(R[1])[0]['json'];g={c:v for c,v in o['givens']};cg=o['cages'];S=[]
+of={c:q for q in cg for c in q['cells']}
+def cand(c):
+    r,k=divmod(c,8)
+    u={g.get(r*8+j) for j in range(8)}|{g.get(j*8+k) for j in range(8)}
+    v=[d for d in range(1,9) if d not in u]
+    q=of.get(c)
+    if q:
+        fil=sum(g.get(x,0) for x in q['cells']);un=sum(x not in g for x in q['cells'])-1
+        v=[d for d in v if un<=q['sum']-fil-d<=8*un]
+    return v
+def go():
+    if len(S)>1:return
+    e=[(len(cand(c)),c) for c in range(64) if c not in g]
+    if not e:S.append(''.join(str(g[c]) for c in range(64)));return
+    _,c=min(e)
+    for d in cand(c):g[c]=d;go();del g[c]
+go();print(len(S),S)
+nxt(2,[b0,S[0]])
+
+===== FILE: a3.py (1208 bytes) =====
+from st import *
+R=recs(3)
+o=obs(R[0])[0]['json'];N=o['names'];C=o['constraints'];S=[];pos={}
+def ok(c):
+    a,b=c['a'],c['b']
+    if a not in pos or b not in pos:return True
+    d=abs(pos[a]-pos[b]);v=c['value'];k=c['kind']
+    if k=='distance':return d==v
+    if k=='before':return (pos[a]<pos[b])==True if v==0 else (pos[a]<pos[b])==bool(v)
+    if k=='parity':return d%2==v
+    return d>=v
+def go(i,before_mode):
+    if i==10:S.append(','.join(sorted(pos,key=pos.get)));return
+    for s in range(10):
+        if s not in pos.values():
+            pos[N[i]]=s
+            if all(ok(c) for c in C):go(i+1,before_mode)
+            del pos[N[i]]
+go(0,0);print(len(S),S[:4])
+o=obs(R[1])[0]['json'];c=o['costs'];n=len(c);pre={}
+for a,b in o['precedence']:pre[b]=pre.get(b,0)|1<<a
+from functools import lru_cache
+@lru_cache(None)
+def best(mask,u):
+    if mask==(1<<n)-1:return (0,()) if u==14 else (10**9,())
+    res=(10**9,())
+    for v in range(n):
+        if mask>>v&1 or c[u][v] is None or pre.get(v,0)&~mask or (v==14 and mask|1<<v!=(1<<n)-1):continue
+        w,p=best(mask|1<<v,v);res=min(res,(w+c[u][v],(v,)+p))
+    return res
+w,p=best(1,0);b1=f"{w}|"+','.join(map(str,(0,)+p));print(b1)
+nxt(3,[S[0],b1])
+
+===== FILE: a4.py (2674 bytes) =====
+from st import *
+import heapq,itertools
+R=recs(4)
+o=obs(R[0])[0]['json'];B=o['base'];H=len(B);W=len(B[0]);mv=o['moves'];ob=o['observations']
+D=[(1,0),(0,1),(-1,0),(0,-1)];found=[]
+for perm in itertools.permutations(range(4)):
+    path=[(0,0)]
+    for m in mv:
+        dx,dy=D[perm[m]];x,y=path[-1];path.append((x+dx,y+dy))
+    for sx in range(W):
+      for sy in range(H):
+        bad=0
+        for (x,y),v in zip(path,ob):
+            X,Y=sx+x,sy+y
+            if not(0<=X<W and 0<=Y<H):bad=99;break
+            bad+=B[Y][X]!=v
+        if bad==7:
+            a=f"{sx},{sy}|{sx+path[-1][0]},{sy+path[-1][1]}"
+            if hashlib.sha256(a.encode()).hexdigest()==o['answer_sha256']:found.append(a)
+print(found);b0=found[0]
+f={x['name']:x['json'] for x in obs(R[1])}
+g=f['gate-experiments.json'];nw=f['network.json'];G={}
+for q in g['gates']:
+    c=[(p,a,s) for p in range(3,10) for a in range(p) for s in range(1,p) if sum(((t-a)%p<s)!=bool(v) for t,v in q['observations'])==q['faults']]
+    assert len(c)==1,(q['gate'],c)
+    G[q['gate']]=c[0]
+sched=';'.join(f'{k}:{p},{a},{s}' for k,(p,a,s) in sorted(G.items()))
+adj={}
+for e in nw['edges']:adj.setdefault(e[1],[]).append(e)
+cps=nw['checkpoints'];start,end=nw['nodes'][0],nw['nodes'][-1]
+allc=0
+for e in nw['edges']:allc|=1<<e[7]
+def route(vmode):
+    Q=[(0,0,(start,),'',0,0,-1,0,0,0)];seen={}
+    while Q:
+        toll,t,path,vid,en,rk,col,cm,cp,vs=heapq.heappop(Q)
+        u=path[-1]
+        if u==end and cp==3 and cm==15 and vs==2:return toll,t,path,vid
+        key=(u,col,cm,cp,vs);L=seen.setdefault(key,[])
+        if any(a<=toll and b<=t and c<=en and d<=rk for a,b,c,d in L):continue
+        L.append((toll,t,en,rk))
+        for eid,_,v,tl,du,ee,er,c,gt in adj.get(u,[]):
+            p,a,s=G[gt];d=t
+            while (d-a)%p>=s:d+=1
+            nt=d+du;ne=en+ee;nr=rk+er
+            if nt>nw['deadline'] or ne>nw['energy'] or nr>nw['risk']:continue
+            fee=nw['change_fee'] if col>=0 and c!=col else 0
+            opts=[(tl,vs,vid)]
+            if vs==1 and c==nw['permit_color']:opts.append((max(0,tl-nw['permit_discount']),2,eid))
+            for price,nvs,nv in opts:
+                ncp=cp
+                for i,n in enumerate(cps):
+                    if v==n:ncp|=1<<i
+                if nvs==0 and (v==cps[0] if vmode=='listed' else v in cps):nvs=1
+                heapq.heappush(Q,(toll+price+fee,nt,path+(v,),nv,ne,nr,c,cm|1<<c,ncp,nvs))
+print(allc)
+res={}
+for m in ('listed','visited'):
+    r=route(m);print(m,r)
+    if r:res[m]=f"{sched}|{'>'.join(r[2])}|{r[3]}|{r[0]}|{r[1]}"
+for m,v in res.items():
+    try:
+        nxt(4,[b0,v]);print('USED',m);break
+    except zlib.error:print('fail',m)
+
+===== FILE: a5.py (1157 bytes) =====
+import itertools,hashlib
+from st import *
+R=recs(5)
+o=obs(R[0])[0]['json']
+cls=[[x for x in o['items'] if x['class']==c] for c in range(5)]
+def combos(c):
+    return [(sum(x['mass'] for x in s),sum(x['flux'] for x in s),[x['id'] for x in s]) for s in itertools.combinations(cls[c],o['class_counts'][c])]
+C=[combos(c) for c in range(5)];print([len(x) for x in C])
+def merge(a,b):return [(m+n,f+g,i+j) for m,f,i in a for n,g,j in b]
+order=sorted(range(5),key=lambda c:-len(C[c]))
+A=[(0,0,[])];B=[(0,0,[])]
+for c in order:
+    if len(A)<=len(B):A=merge(A,C[c])
+    else:B=merge(B,C[c])
+print(len(A),len(B))
+d={(m,f):i for m,f,i in A}
+S=[d[k]+i for m,f,i in B if (k:=(o['total_mass']-m,o['total_flux']-f)) in d]
+print(len(S));b0=','.join(sorted(S[0]))
+o=obs(R[1])[0]['json']
+m=[[l for l,s in o['locations'] if sum(a!=b for a,b in zip(s,v))==11] for n,v in o['aliases']]
+M=[]
+def go(k,used):
+    if len(M)>50:return
+    if k==len(m):M.append(used);return
+    for l in m[k]:
+        if l not in used:go(k+1,used+[l])
+go(0,[])
+h=[','.join(x) for x in M if hashlib.sha256(','.join(x).encode()).hexdigest()==o['answer_sha256']]
+print(len(M),len(h))
+nxt(5,[b0,h[0]])
+
+===== FILE: a6.py (948 bytes) =====
+import itertools,hashlib
+from st import *
+R=recs(6)
+o=obs(R[0])[0]['json'];E=o['edges'];C=o['costs'];n=len(C)
+nb=[[b if a==i else a for a,b in E if i in(a,b) and min(a,b)!=10**9 and (b if a==i else a)<i] for i in range(n)]
+mins=[sum(min(c) for c in C[i:]) for i in range(n+1)]
+best=[10**9,None]
+def go(x,c):
+    i=len(x)
+    if i==n:
+        if c<best[0]:best[:]=[c,x[:]]
+        return
+    for k in range(4):
+        if c+C[i][k]+mins[i+1]<best[0] and all(x[j]!=k for j in nb[i]):x.append(k);go(x,c+C[i][k]);x.pop()
+go([],0)
+b0=f"{best[0]}|"+''.join(map(str,best[1]));print(b0)
+o=obs(R[1])[0]['json'];res=None
+for s in itertools.combinations(range(1,22),10):
+    L={0,*s}
+    if all(len(L&set(q['vertices']))==q['left_count'] for q in o['quotas']):
+        w=sum(x for a,b,x in o['edges'] if (a in L)!=(b in L))
+        key=(w,sorted(L))
+        if res is None or key<res:res=key
+b1=f"{res[0]}|"+','.join(map(str,res[1]));print(b1)
+nxt(6,[b0,b1])
+
+===== FILE: a7.py (1437 bytes) =====
+import itertools,hashlib
+from collections import Counter
+from st import *
+R=recs(7)
+o=obs(R[0])[0]['json'];J=o['jobs'];best=[10**9,None]
+def go(idx,jr,mr,seq):
+    if len(seq)==15:
+        v=max(jr)
+        if v<best[0]:best[:]=[v,seq]
+        return
+    for j in range(5):
+        if idx[j]<3 and jr[j]+sum(d for _,d in J[j][idx[j]:])>=best[0]:return
+    for m in range(3):
+        if mr[m]+sum(d for j in range(5) for k,d in J[j][idx[j]:] if k==m)>=best[0]:return
+    for j in range(5):
+        if idx[j]<3:
+            m,d=J[j][idx[j]];e=max(jr[j],mr[m])+d
+            a,b,c=idx[:],jr[:],mr[:];a[j]+=1;b[j]=e;c[m]=e
+            go(a,b,c,seq+[j])
+go([0]*5,[0]*5,[0]*3,[])
+b0=f"{best[0]}|"+','.join(map(str,best[1]));print(b0)
+f={x['name']:x['json'] for x in obs(R[1])}
+L=f['left-register.json']['records'];Rr=f['right-register.json']
+cal=Rr.get('calibration') or f['left-register.json'].get('calibration');Rr=Rr['records']
+ax=[]
+for j in range(5):
+    c=[]
+    for i in range(5):
+        for s in(1,-1):
+            off,n=Counter(b[j]-s*a[i] for a,b in cal).most_common(1)[0];c.append((n,i,s,off))
+    c.sort(reverse=True);ax.append(c[0]);print(c[:2],len(cal))
+T={l['id']:[s*l['signature'][i]+off for n,i,s,off in ax] for l in L}
+pairs=[]
+for l,v in T.items():
+    m=[r['id'] for r in Rr if sum(a==b for a,b in zip(v,r['signature']))>=4]
+    assert len(m)==1,(l,m);pairs.append(f'{l}:{m[0]}')
+b1=','.join(sorted(pairs));nxt(7,[b0,b1])
+
+===== FILE: a8.py (2801 bytes) =====
+import itertools,hashlib,base64,sys
+from st import *
+R=recs(8)
+def nono():
+    o=obs(R[0])[0]['json'];N=o['size']
+    def pats(runs,total):
+        k=len(runs);known=sum(r for r in runs if r);z=[i for i,r in enumerate(runs) if r is None]
+        rs=[]
+        if not z:rs=[runs]
+        else:
+            for c in itertools.product(range(1,total-known+1),repeat=len(z)):
+                if sum(c)==total-known:
+                    r=runs[:]
+                    for i,v in zip(z,c):r[i]=v
+                    rs.append(r)
+        out=set()
+        for r in rs:
+            def go(i,p,m):
+                if i==len(r):out.add(m);return
+                rest=sum(r[i:])+len(r)-i-1
+                for s in range(p,N-rest+1):go(i+1,s+r[i]+1,m|((1<<r[i])-1)<<s)
+            go(0,0,0)
+        return list(out)
+    lines=[pats(l['runs'],l['total']) for l in o['rows']]+[pats(l['runs'],l['total']) for l in o['columns']]
+    print([len(l) for l in lines],file=sys.stderr)
+    h=N//2
+    groups=[([(r,c) for r in range(a,a+h) for c in range(b,b+h)],t) for (a,b),t in zip([(0,0),(0,h),(h,0),(h,h)],o['quadrants'])]
+    groups+=[([(i,i) for i in range(N)],o['diagonals'][0]),([(i,N-1-i) for i in range(N)],o['diagonals'][1])]
+    def cell(i,j):return (i,j) if i<N else (j,i-N)
+    def prop(g,L):
+        while True:
+            ch=False
+            for i in range(2*N):
+                one=zero=0
+                for j in range(N):
+                    r,c=cell(i,j);v=g[r][c]
+                    if v==1:one|=1<<j
+                    elif v==0:zero|=1<<j
+                P=[p for p in L[i] if p&one==one and not p&zero]
+                if not P:return False
+                L[i]=P;a=(1<<N)-1;o_=0
+                for p in P:a&=p;o_|=p
+                for j in range(N):
+                    r,c=cell(i,j)
+                    if g[r][c] is None:
+                        if a>>j&1:g[r][c]=1;ch=True
+                        elif not o_>>j&1:g[r][c]=0;ch=True
+            for cs,t in groups:
+                one=sum(g[r][c]==1 for r,c in cs);un=[(r,c) for r,c in cs if g[r][c] is None]
+                if not one<=t<=one+len(un):return False
+                if un and (one==t or one+len(un)==t):
+                    for r,c in un:g[r][c]=int(one!=t)
+                    ch=True
+            if not ch:return True
+    S=[]
+    def go(g,L):
+        if len(S)>1 or not prop(g,L):return
+        un=[(r,c) for r in range(N) for c in range(N) if g[r][c] is None]
+        if not un:S.append(''.join(str(v) for row in g for v in row));return
+        r,c=min(un,key=lambda p:min(len(L[p[0]]),len(L[N+p[1]])))
+        for v in(1,0):
+            h_=[x[:] for x in g];h_[r][c]=v;go(h_,L[:])
+    go([[None]*N for _ in range(N)],lines)
+    print(len(S),file=sys.stderr);return S[0]
+b0=nono();print(b0);open('b0_8.txt','w').write(b0)
+
+===== FILE: a9.py (2219 bytes) =====
+import itertools,hashlib,base64,re
+from st import *
+R=recs(8)
+files=obs(R[1]);card=files[0]['json'];N=card['size'];th=card['threshold']
+T={}
+for f in files[1:]:
+    raw=base64.b64decode(f['base64']);m=re.match(rb'P6\s+(\d+)\s+(\d+)\s+255\s',raw);w=int(m[1]);px=raw[m.end():]
+    g=lambda x,y:tuple(px[(y*w+x)*3:(y*w+x)*3+3])
+    top=[g(x,0) for x in range(1,w-1)];right=[g(w-1,y) for y in range(1,w-1)]
+    bot=[g(x,w-1) for x in range(w-2,0,-1)];left=[g(0,y) for y in range(w-2,0,-1)]
+    T[f['name'].split('/')[1][:-4]]=[top,right,bot,left]
+ids=list(T)
+# k clockwise turns: new side s = old side s-k
+O={(t,k):[T[t][(s-k)%4] for s in range(4)] for t in ids for k in range(4)}
+dark={o:[max(max(p) for p in e)<=6 for e in O[o]] for o in O}
+def fits(a,b):return sum(abs(x-y) for p,q in zip(a,b[::-1]) for x,y in zip(p,q))<=th
+pos={}
+def ok(o,i):
+    r,c=divmod(i,N)
+    return dark[o][0]==(r==0) and dark[o][2]==(r==N-1) and dark[o][3]==(c==0) and dark[o][1]==(c==N-1)
+cand={i:[o for o in O if ok(o,i)] for i in range(N*N)}
+from functools import lru_cache
+@lru_cache(None)
+def adj(a,b,d):return fits(O[a][1],O[b][3]) if d==0 else fits(O[a][2],O[b][0])
+S=[]
+def nbrs(i):
+    r,c=divmod(i,N)
+    if c>0:yield i-1
+    if c<N-1:yield i+1
+    if r>0:yield i-N
+    if r<N-1:yield i+N
+def compat(i,a,j,b):
+    if j==i+1:return adj(a,b,0)
+    if j==i-1:return adj(b,a,0)
+    if j==i+N:return adj(a,b,1)
+    return adj(b,a,1)
+def go(dom,done):
+    if len(S)>1:return
+    if len(done)==N*N:S.append(dict(done));return
+    i=min((i for i in dom if i not in done),key=lambda i:len(dom[i]))
+    for o in dom[i]:
+        nd={}
+        near=set(nbrs(i))
+        for j,d in dom.items():
+            if j==i:nd[j]=[o];continue
+            if j in done:nd[j]=d;continue
+            nd[j]=[p for p in d if p[0]!=o[0] and (j not in near or compat(i,o,j,p))]
+            if not nd[j]:break
+        else:
+            done[i]=o;go(nd,done);del done[i]
+anchor=card['anchor']
+cand[0]=[o for o in cand[0] if o[0]==anchor]
+for i in range(1,49):cand[i]=[o for o in cand[i] if o[0]!=anchor]
+print(len(cand[0]))
+go(cand,{})
+print(len(S))
+b1=','.join(f'{S[0][i][0]}:{S[0][i][1]}' for i in range(49));print(b1[:100])
+nxt(8,[open('b0_8.txt').read(),b1])
+
+===== FILE: a10.py (2124 bytes) =====
+import itertools,hashlib
+from collections import Counter,defaultdict
+from st import *
+R=recs(9)
+f={x['name']:x['json'] for x in obs(R[0])}
+b=f['balances.json'];cl=f['clearing.json'];me=f['merchant.json']
+def dd(l):
+    d={}
+    for x in l:
+        assert d.setdefault(x['id'],x)==x,(x,d[x['id']])
+    return list(d.values())
+P=dd(me['events']);C=dd(cl['credits']);RF=dd(me['refunds'])
+offs=defaultdict(Counter)
+for c in cl['clock_calibration']:offs[c['terminal']][c['raw']-c['trusted']]+=1
+off={t:c.most_common(1)[0][0] for t,c in offs.items()}
+conv=lambda a,r:(2*cl['rates'][r][0]*a+cl['rates'][r][1])//(2*cl['rates'][r][1])
+gp=defaultdict(list);gc=defaultdict(list)
+for p in P:gp[(p['terminal'],p['auth'],p['rate'],conv(p['minor'],p['rate']))].append(p)
+for c in C:gc[(c['terminal'],c['auth'],c['rate'],c['settled_minor'])].append(c)
+bal=dict(b['opening']);match={}
+for k,ps in gp.items():
+    ps.sort(key=lambda p:p['time']);cs=sorted(gc[k],key=lambda c:c['raw_time']-off[c['terminal']])
+    assert len(ps)==len(cs),(k,len(ps),len(cs))
+    for p,c in zip(ps,cs):
+        assert c['raw_time']-off[c['terminal']]-p['time'] in (0,1)
+        match[p['id']]=(p,c);bal[p['source']]-=p['minor'];bal[c['destination']]+=c['settled_minor']
+for r in RF:
+    p,c=match[r['payment']];bal[p['source']]+=r['minor'];bal[c['destination']]-=conv(r['minor'],p['rate'])
+d=[f"{a}:{b['reported_close'][a]-bal[a]}" for a in sorted(bal) if b['reported_close'][a]!=bal[a]]
+print(len(P),len(C),len(d));b0=','.join(d);print(b0);open('b0_9.txt','w').write(b0)
+o=obs(R[1])[0]['json'];it=sorted(o['items'],key=lambda x:x['id']);B=o['budgets'];best=None
+n=len(it);suf=[sum(x['value'] for x in it[i:]) for i in range(n+1)]
+def go(i,c,v,s):
+    global best
+    if best and v+suf[i]<best[0]:return
+    if i==n:
+        k=(v,s)
+        if best is None or v>best[0] or (v==best[0] and s<best[1]):best=k
+        return
+    nc=[a+b for a,b in zip(c,it[i]['costs'])]
+    if all(a<=b for a,b in zip(nc,B)):go(i+1,nc,v+it[i]['value'],s+[it[i]['id']])
+    go(i+1,c,v,s)
+go(0,[0,0,0],0,[])
+b1=f"{best[0]}|"+','.join(best[1]);print(b1)
+if len(d)==11:nxt(9,[b0,b1])
+
+===== FILE: a11.py (2696 bytes) =====
+import itertools,hashlib
+from collections import Counter,defaultdict
+from st import *
+R=recs(10)
+o=obs(R[0])[0]['json'];S=o['symbols'];ex=[(e['gloss'],e['encoded']) for e in o['examples']]
+def splits(g,e):
+    n=len(e)
+    for a in (2,3,4):
+        for b in (2,3,4):
+            c=n-a-b
+            if 2<=c<=4:yield (e[:a],e[a:a+b],e[a+b:])
+opts=[[dict(zip(g,s)) for s in splits(g,e) if len({(k,v) for k,v in zip(g,s)})==len(set(g))] for g,e in ex]
+def good(a,b):return not(a.startswith(b) or b.startswith(a))
+sols=[]
+def go(dom,asg):
+    if len(sols)>1:return
+    while True:
+        ch=False
+        for i,(g,e) in enumerate(ex):
+            P=[d for d in dom[i] if all(v in asg[k] for k,v in d.items())]
+            if not P:return
+            dom[i]=P
+            for k in set(g):
+                v={d[k] for d in P}&asg[k]
+                if v!=asg[k]:asg[k]=v;ch=True
+        for k,v in asg.items():
+            if not v:return
+            if len(v)==1:
+                w=next(iter(v))
+                for j in asg:
+                    if j!=k:
+                        nv={x for x in asg[j] if good(x,w)}
+                        if nv!=asg[j]:asg[j]=nv;ch=True
+        if not ch:break
+    un=[k for k in asg if len(asg[k])>1]
+    if not un:sols.append({k:next(iter(v)) for k,v in asg.items()});return
+    k=min(un,key=lambda k:len(asg[k]))
+    for v in asg[k]:
+        a=dict(asg);a[k]={v};go(dom[:],a)
+allsub={e[i:i+l] for g,e in ex for i in range(len(e)) for l in(2,3,4)}
+go(opts,{s:set(allsub) for s in S})
+print('lex',len(sols))
+F={}
+for f in obs(R[0]):F.update(f['json'])
+o=F;d=sols[0];inv={v:k for k,v in d.items()};enc=o['encoded'];msg='';i=0
+while i<len(enc):
+    l=next(l for l in(2,3,4) if enc[i:i+l] in inv);msg+=inv[enc[i:i+l]];i+=l
+print(len(msg),o['symbol_count'],zlib.crc32(msg.encode())==o['crc32'])
+b0=msg+'|'+','.join(d[s] for s in S);print(b0)
+o=obs(R[1])[0]['json'];cal=defaultdict(list)
+for c in o['calibration']:cal[c['device']].append((c['reference'],c['raw']))
+par={}
+for dv,l in cal.items():
+    found=[]
+    for g in o['gain_options']:
+        for p in range(o['step_period_bounds'][0],o['step_period_bounds'][1]+1):
+            b,n=Counter(r-g*t-t//p for t,r in l).most_common(1)[0]
+            if len(l)-n==o['bad_per_device'] and -800<=b<=800:found.append((g,b,p))
+    assert len(found)==1,(dv,found);par[dv]=found[0]
+ev=[]
+for e in o['events']:
+    g,b,p=par[e['device']];x=e['raw']-b
+    t0=x*p//(g*p+1)
+    ts=[t for t in range(t0-3,t0+4) if g*t+b+t//p==e['raw']]
+    assert len(ts)==1,(e,ts);ev.append((ts[0],e['id']))
+b1=','.join(i for t,i in sorted(ev))+'|'+';'.join(f'{k}:{g},{b},{p}' for k,(g,b,p) in sorted(par.items()))
+print(len(ev))
+nxt(10,[b0,b1])
+
+===== FILE: a12.py (2761 bytes) =====
+import itertools,hashlib,cmath,math
+from collections import Counter,defaultdict
+from st import *
+R=recs(11)
+F={}
+for f in obs(R[0]):F.update(f['json'])
+cat={i:complex(x,y) for i,x,y in F['stars']};det=[complex(*p) for p in F['detected_stars']];fid=[complex(*p) for p in F['fiducials']]
+tol=F['matching_tolerance'];lo,hi=F['scale_bounds'];cand=F['possible_fiducial_ids']
+def fit(src,dst):
+    n=len(src);ms=sum(src)/n;md=sum(dst)/n
+    a=sum((d-md)*(s-ms).conjugate() for s,d in zip(src,dst))/sum(abs(s-ms)**2 for s in src)
+    return a,md-a*ms
+best=[]
+for refl in(False,True):
+    C={k:(v.conjugate() if refl else v) for k,v in cat.items()}
+    for f0,f1 in [(0,1)]:
+        for i,j in itertools.permutations(cand,2):
+            a=(fid[f1]-fid[f0])/(C[j]-C[i])
+            if not lo*.98<=abs(a)<=hi*1.02:continue
+            b=fid[f0]-a*C[i];ids=[]
+            for p in fid:
+                k=min(cand,key=lambda k:abs(a*C[k]+b-p))
+                if abs(a*C[k]+b-p)>tol*4:break
+                ids.append(k)
+            else:
+                if len(set(ids))<5:continue
+                A,B=fit([C[k] for k in ids],fid)
+                for it in range(4):
+                    m={}
+                    for p in det+fid:
+                        k=min(C,key=lambda k:abs(A*C[k]+B-p))
+                        if abs(A*C[k]+B-p)<=tol:m[p]=k
+                    A,B=fit([C[k] for k in m.values()],list(m))
+                gen={m[p] for p in det if p in m}-set(ids)
+                best.append((len(gen),sorted(ids),sorted(gen),abs(A)))
+best=sorted({(n,tuple(i),tuple(g),round(s,3)) for n,i,g,s in best},reverse=True)
+print([(x[0],x[1],x[3]) for x in best[:5]])
+b0=','.join(best[0][2])+'|'+','.join(best[0][1])
+F={}
+for f in obs(R[1]):F.update(f['json'])
+nouns={};verbs={}
+def put(d,k,v):
+    assert d.setdefault(k,v)==v,(k,v,d[k])
+def role(w):return 'S' if w[:2]=='qu' else 'O' if w[:2]=='za' else 'V'
+for e in F['examples']:
+    s,sn,v,o,on,t=e['gloss'];W=e['utterance'].split()
+    r=[role(w) for w in W];assert sorted(r)==['O','S','V'],(W,e['gloss'])
+    for w,x in zip(W,r):
+        if x=='V':
+            if v!='?':put(verbs,w[:-2],v)
+            put(verbs,'T'+w[-2:],t)
+        else:
+            lex,num=(s,sn) if x=='S' else (o,on)
+            if lex!='?':put(nouns,w[2:],(lex,num))
+out=[];miss=[]
+for q in F['queries']:
+    W={role(w):w for w in q.split()};assert len(W)==3,q
+    sw,ow,vw=W['S'],W['O'],W['V']
+    for k in(sw[2:],ow[2:]):
+        if k not in nouns:miss.append(k)
+    if vw[:-2] not in verbs:miss.append(vw)
+    else:
+        if not miss:out.append('-'.join([*nouns[sw[2:]],verbs[vw[:-2]],*nouns[ow[2:]],verbs['T'+vw[-2:]]]))
+print(miss)
+b1='|'.join(out);print(b1[:200]);print(len(out))
+if len(out)==len(F['queries']):nxt(11,[b0,b1.lower()])
+
+===== FILE: a13.py (1709 bytes) =====
+import itertools,hashlib
+from st import *
+R=recs(12)
+o=obs(R[0])[0]['json'];L=o['left_preferences'];Rr=o['right_preferences'];C=o['costs'];n=9
+lr=[{p:i for i,p in enumerate(x)} for x in L];rr=[{p:i for i,p in enumerate(x)} for x in Rr];best=None
+for p in itertools.permutations(range(n)):
+    inv=[0]*n
+    for i,j in enumerate(p):inv[j]=i
+    if any(rr[j][i]<rr[j][inv[j]] for i in range(n) for j in L[i][:lr[i][p[i]]]):continue
+    k=(sum(C[i][p[i]] for i in range(n)),p)
+    if best is None or k<best:best=k
+b0=f"{best[0]}|"+','.join(map(str,best[1]));print(b0)
+o=obs(R[1])[0]['json'];ev=o['events'];pre={e:set() for e in ev}
+for a,b in o['precedence']:pre[b].add(a)
+G=o['groups'];gi={}
+for k,g in enumerate(G):
+    for r,m in enumerate(sorted(g['members']),1):gi[m]=(k,r)
+S=[];seq=[];done=set();st_=[[g['slot_sum'],g['weighted'],4,sum(r for r in range(1,5))] for g in G]
+def feas(pos):
+    for k,g in enumerate(G):
+        s,w,c,_=st_[k]
+        if c==0:
+            if s or w:return False
+            continue
+        if not c*pos+c*(c-1)//2<=s<=sum(range(24-c,24)):return False
+        ranks=[r for m,r in [(m,gi[m][1]) for m in g['members']] if m not in done]
+        if not sum(ranks)*pos<=w<=sum(ranks)*23:return False
+    return True
+def go():
+    if len(S)>5:return
+    pos=len(seq)
+    if pos==24:
+        a=','.join(seq)
+        if zlib.crc32(a.encode())==o['order_crc32']:S.append(a)
+        return
+    for e in ev:
+        if e not in done and pre[e]<=done:
+            k,r=gi[e];x=st_[k]
+            x[0]-=pos;x[1]-=r*pos;x[2]-=1;done.add(e);seq.append(e)
+            if feas(pos+1):go()
+            seq.pop();done.discard(e);x[0]+=pos;x[1]+=r*pos;x[2]+=1
+go()
+print(len(S))
+nxt(12,[b0,S[0]])
+
+===== FILE: a14.py (2591 bytes) =====
+import itertools,hashlib
+from st import *
+R=recs(13)
+o=obs(R[0])[0]['json'];g=o['rows'];lim=o['time_limit']
+for y,r in enumerate(g):
+    if 'S' in r:start=(r.index('S'),y)
+sw={'1':1,'2':2,'3':4,'4':8};kb={'a':1,'b':2,'c':4};db={'A':1,'B':2,'C':4}
+buckets={0:{(start[0],start[1],0,0,0):''}};seen=set();ans=None
+for t in range(lim+1):
+    cur=buckets.pop(t,{})
+    for st_,path in sorted(cur.items(),key=lambda kv:kv[1]):
+        x,y,k,d,s=st_
+        if g[y][x]=='X':ans=f"{t}|{path}";break
+        for m,(dx,dy) in zip('DLRUW',[(0,1),(-1,0),(1,0),(0,-1),(0,0)]):
+            X,Y=x+dx,y+dy;c=g[Y][X];nk,nd,ns=k,d,s;cost=1
+            if m!='W':
+                if c=='#':continue
+                if c=='~':cost=3
+                a=t+cost
+                if c in kb:nk|=kb[c]
+                if c in db and not d&db[c]:
+                    if not k&db[c]:continue
+                    nd|=db[c]
+                if c in sw:ns^=sw[c]
+                if c=='!' and s!=15:continue
+                if c=='%' and s&5!=5:continue
+                if c=='?' and a%5 not in(0,1):continue
+                if c=='X' and not(nk==7 and nd==7 and ns==15):continue
+            a=t+cost
+            if a>lim:continue
+            key=(X,Y,nk,nd,ns);B=buckets.setdefault(a,{});p=path+m
+            if key not in B or p<B[key]:B[key]=p
+    if ans:break
+b0=ans;print(b0)
+o=obs(R[1])[0]['json'];J=o['jobs'];Cw=sorted(o['crews'],key=lambda c:c['id'])
+opts=[]
+for ci,c in enumerate(Cw):
+    L=[]
+    for a in range(14):
+        for b in range(14):
+            fa,fb=o['fees'][ci][a],o['fees'][ci][b]
+            if a==b or fa is None or fb is None:continue
+            it=o['initial_travel'][ci][a]
+            s1=max(J[a]['earliest'],c['ready']+it);f1=s1+J[a]['duration']
+            s2=max(J[b]['earliest'],f1+o['transfer_time'][a][b]);f2=s2+J[b]['duration']
+            if f1>J[a]['latest_finish'] or f2>J[b]['latest_finish']:continue
+            r1=((1<<J[a]['duration'])-1)<<s1 if J[a]['equipment'] else 0
+            r2=((1<<J[b]['duration'])-1)<<s2 if J[b]['equipment'] else 0
+            L.append((fa+fb+o['transfer_fee'][a][b]+it*o['travel_charge'],J[a]['id'],J[b]['id'],1<<a|1<<b,r1|r2))
+    opts.append(L)
+from functools import lru_cache
+@lru_cache(None)
+def f(i,used,rig):
+    if i==7:return (0,())
+    best=(10**9,())
+    for cost,a,b,m,r in opts[i]:
+        if m&used or r&rig:continue
+        c,v=f(i+1,used|m,rig|r)
+        cand=(cost+c,((a,b),)+v)
+        if cand<best:best=cand
+    return best
+w,v=f(0,0,0)
+b1='|'.join(f"{c['id']}:{a}>{b}" for c,(a,b) in zip(Cw,v))+f'|{w}';print(b1)
+nxt(13,[b0,b1])
+
+===== FILE: a15.py (2684 bytes) =====
+import itertools,hashlib,math
+from collections import Counter,defaultdict
+from st import *
+R=recs(14)
+o=obs(R[0])[0]['json'];m=defaultdict(Counter)
+for a,b,h in o['replicates']:m[frozenset((a,b))][h]+=1
+D={}
+for k,c in m.items():
+    h,n=c.most_common(1)[0];assert n>=5,c;D[k]=h
+cl=[frozenset([l]) for l in o['leaves']];out=[]
+for h in sorted(set(D.values())):
+    par={l:c for c in cl for l in c}
+    E=[k for k,v in D.items() if v==h];tops={par[l] for k in E for l in k}
+    assert len(tops)==2,(h,tops)
+    a,b=tops
+    assert all(D[frozenset((x,y))]==h for x in a for y in b)
+    cl=[c for c in cl if c not in tops]+[a|b];out.append(f"{h}:{','.join(sorted(a|b))}")
+assert len(out)==31
+b0=';'.join(out);print(b0[:100])
+f={x['name']:x['json'] for x in obs(R[1])}
+cp=f['control-points.json'];sv=f['surveys.json']
+tr={};bad=[]
+for fr in 'ABC':
+    T=[t for t in cp['ties'] if t['frame']==fr];found=[]
+    for swap in(0,1):
+      for sx,sy in itertools.product((1,-1),repeat=2):
+        for s in cp['scales']:
+            ap=lambda p,s=s,sx=sx,sy=sy,swap=swap:(s*sx*p[swap],s*sy*p[1-swap])
+            c=Counter((t['global'][0]-ap(t['local'])[0],t['global'][1]-ap(t['local'])[1]) for t in T)
+            off,n=c.most_common(1)[0]
+            if n==cp['valid_per_frame']:found.append((ap,off))
+    assert len(found)==1,(fr,len(found))
+    ap,off=found[0];g=lambda p,ap=ap,off=off:(ap(p)[0]+off[0],ap(p)[1]+off[1])
+    tr[fr]=g;bad+=[t['id'] for t in T if g(t['local'])!=tuple(t['global'])]
+st_=[(s['id'],tr[s['frame']](s['local']),s['square_range']) for s in sv['stations']]
+for k,v in sv.items():
+    if k!='stations':print(k,str(v)[:200])
+cnt=Counter()
+def chk(p):return [i for i,q,r in st_ if (p[0]-q[0])**2+(p[1]-q[1])**2==r]
+sols=set()
+for (_,p,r1),(_,q,r2) in itertools.combinations(st_,2):
+    dx,dy=q[0]-p[0],q[1]-p[1];d2=dx*dx+dy*dy
+    if not d2:continue
+    a=(r1-r2+d2)/(2*d2);h2=r1/d2-a*a
+    if h2<-1e-9:continue
+    h=math.sqrt(max(h2,0))
+    for sg in(1,-1):
+        x=round(p[0]+a*dx-sg*h*dy);y=round(p[1]+a*dy+sg*h*dx)
+        if abs(x)<=2048 and abs(y)<=2048 and len(chk((x,y)))==19:sols.add((x,y))
+print(sols,len(st_),bad)
+best=Counter()
+for (_,p,r1),(_,q,r2) in itertools.combinations(st_,2):
+    dx,dy=q[0]-p[0],q[1]-p[1];d2=dx*dx+dy*dy
+    if not d2:continue
+    a=(r1-r2+d2)/(2*d2);h2=r1/d2-a*a
+    if h2<-1e-6:continue
+    h=math.sqrt(max(h2,0))
+    for sg in(1,-1):
+        x=round(p[0]+a*dx-sg*h*dy);y=round(p[1]+a*dy+sg*h*dx);best[(x,y)]=len(chk((x,y)))
+print(best.most_common(6))
+assert len(sols)==1
+x,y=sols.pop();good=set(chk((x,y)))
+b1=f"{x},{y}|"+','.join(sorted(bad))+'|'+','.join(sorted(i for i,_,_ in st_ if i not in good))
+print(b1)
+nxt(14,[b0,b1])
+
+===== FILE: a16.py (796 bytes) =====
+import itertools,hashlib
+from collections import Counter
+from st import *
+R=recs(15)
+o=obs(R[0])[0]['json']
+inv={b:a for i,a,b in o['probes']}
+b0=','.join(str(inv[t]) for t in o['target']);assert hashlib.sha256(b0.encode()).hexdigest()==o['answer_sha256']
+o=obs(R[1])[0]['json'];U={tuple(p) for p in o['unlabelled']};res=[]
+for sw in(0,1):
+    for sx,sy in itertools.product(range(2,7),repeat=2):
+        ap=[(n,sx*((y if sw else x)),sy*((x if sw else y))) for n,x,y in o['base']]
+        c=Counter((u[0]-a,u[1]-b) for u in U for n,a,b in ap)
+        (tx,ty),n=c.most_common(1)[0]
+        if n>=20:
+            l=','.join(sorted(nm for nm,a,b in ap if (a+tx,b+ty) in U));res.append(l)
+h=[r for r in res if hashlib.sha256(r.encode()).hexdigest()==o['answer_sha256']]
+print(b0,h)
+nxt(15,[b0,h[0]])
+
+===== FILE: a17.py (1251 bytes) =====
+from st import *
+R=recs(16)
+o=obs(R[0])[0]['json'];n=o['nodes'];G=[[] for _ in range(n)];E=[]
+for pid,u,v,c,w in o['edges']:
+    a=[v,c,w,None];b=[u,0,-w,a];a[3]=b;G[u].append(a);G[v].append(b);E.append((pid,a,c))
+need=o['demand'];total=0
+while need:
+    d=[10**18]*n;d[0]=0;pre=[None]*n
+    for _ in range(n):
+        for u in range(n):
+            for e in G[u]:
+                if e[1] and d[u]+e[2]<d[e[0]]:d[e[0]]=d[u]+e[2];pre[e[0]]=(u,e)
+    f=need;v=n-1
+    while v:u,e=pre[v];f=min(f,e[1]);v=u
+    v=n-1
+    while v:u,e=pre[v];e[1]-=f;e[3][1]+=f;v=u
+    need-=f;total+=f*d[n-1]
+b0=f"{total}|"+','.join(f"{p}:{c-a[1]}" for p,a,c in sorted(E) if c-a[1]);print(b0)
+o=obs(R[1])[0]['json'];D=o['distance'];P=o['placement'];W=o['interaction'];N=11
+best=[10**12,None]
+mp=[min(x for x in r if x is not None) for r in P]
+def go(a,used,c):
+    i=len(a)
+    if i==N:
+        if c<best[0]:best[:]=[c,a[:]]
+        return
+    for s in range(N):
+        if s in used or P[i][s] is None:continue
+        v=c+P[i][s]+sum(W[i][j]*D[s][a[j]] for j in range(i))
+        if v+sum(mp[i+1:])>=best[0]:continue
+        a.append(s);used.add(s);go(a,used,v);a.pop();used.discard(s)
+go([],set(),0)
+b1=','.join(map(str,best[1]))+f'|{best[0]}';print(b1)
+nxt(16,[b0,b1])
+
+===== FILE: a18.py (2106 bytes) =====
+from st import *
+R=recs(17)
+o=obs(R[0])[0]['json'];W,H=o['width'],o['height']
+board={(x,y) for x in range(W) for y in range(H)}-{tuple(h) for h in o['holes']}
+pl={}
+for n,c in o['pieces'].items():
+    S=set()
+    for fl in(1,-1):
+        p=[(fl*x,y) for x,y in c]
+        for r in range(4):
+            mx=min(x for x,y in p);my=min(y for x,y in p);q=[(x-mx,y-my) for x,y in p]
+            for dx in range(W):
+                for dy in range(H):
+                    s=frozenset((x+dx,y+dy) for x,y in q)
+                    if s<=board:S.add(s)
+            p=[(-y,x) for x,y in p]
+    a=tuple(o['anchors'][n]);others={tuple(v) for k,v in o['anchors'].items() if k!=n}
+    pl[n]=[s for s in S if a in s and not s&others]
+print(sum(len(v) for v in pl.values()),sum(map(len,o['pieces'].values())),len(board))
+sols=[]
+def go(free,left,ch):
+    if len(sols)>1:return
+    if not left:sols.append(dict(ch));return
+    opts={n:[s for s in pl[n] if s<=free] for n in left}
+    n=min(left,key=lambda n:len(opts[n]))
+    if not opts[n]:return
+    cnt={c:[] for c in free}
+    for m in left:
+        for s in opts[m]:
+            for c in s:cnt[c].append((m,s))
+    c=min(free,key=lambda c:len(cnt[c]))
+    br=cnt[c] if len(cnt[c])<len(opts[n]) else [(n,s) for s in opts[n]]
+    for m,s in br:
+        ch[m]=s;go(free-s,left-{m},ch);del ch[m]
+go(frozenset(board),frozenset(pl),{})
+print(len(sols))
+b0='|'.join(f"{n}:"+','.join(f'{x}.{y}' for x,y in sorted(s,key=lambda p:(p[1],p[0]))) for n,s in sorted(sols[0].items()))
+o=obs(R[1])[0]['json'];T=o['terminals'];S=o['symbols'];L=o['leaf_costs'];n=len(T);best={}
+for i,t in enumerate(T):
+    for A in S:best[i,i+1,A]=(L[A][t],f'{A}({t})')
+for l in range(2,n+1):
+    for i in range(n-l+1):
+        for A in S:
+            c=[]
+            for p,a,b,w in o['rules']:
+                if p!=A:continue
+                for k in range(i+1,i+l):
+                    x=best.get((i,k,a));y=best.get((k,i+l,b))
+                    if x and y:c.append((w+x[0]+y[0],f'{A}({x[1]},{y[1]})'))
+            if c:best[i,i+l,A]=min(c)
+w,t=best[0,n,o['root']]
+b1=f'{w}|{t}'
+nxt(17,[b0,b1])
+
+===== FILE: a19.py (2783 bytes) =====
+import itertools,random
+from collections import Counter
+from st import *
+R=recs(18)
+f={x['name']:x['json'] for x in obs(R[0])}
+bc=f['beacon-ranges.json'];rc=f['relative-control.json'];ties=rc['ties']
+def mk(perm,sg,s,off):return lambda p,perm=perm,sg=sg,s=s,off=off:tuple(s*sg[i]*p[perm[i]]+off[i] for i in range(3))
+G={'F0':mk((0,1,2),(1,1,1),1,(0,0,0))}
+while len(G)<5:
+    prog=False
+    for k,u in itertools.permutations(rc['frames'],2):
+        if k not in G or u in G:continue
+        pts=[(G[k](t['a_local']),t['b_local']) for t in ties if t['a']==k and t['b']==u]+[(G[k](t['b_local']),t['a_local']) for t in ties if t['b']==k and t['a']==u]
+        if not pts:continue
+        found=[]
+        for perm in itertools.permutations(range(3)):
+          for sg in itertools.product((1,-1),repeat=3):
+            for s in rc['scales']:
+              g=mk(perm,sg,s,(0,0,0))
+              c=Counter(tuple(a-b for a,b in zip(gl,g(l))) for gl,l in pts)
+              off,n=c.most_common(1)[0]
+              if n==10:found.append(mk(perm,sg,s,off))
+        if len(found)==1:G[u]=found[0];prog=True
+    assert prog
+bad=sorted(t['id'] for t in ties if G[t['a']](t['a_local'])!=G[t['b']](t['b_local']))
+S=[(s['id'],G[s['frame']](s['local']),s['squared_range']) for s in bc['stations']]
+def chk(p):return {i for i,q,r in S if sum((a-b)**2 for a,b in zip(p,q))==r}
+def solve(M,v):
+    M=[r+[x] for r,x in zip(M,v)]
+    for c in range(3):
+        p=next((r for r in range(c,3) if M[r][c]),None)
+        if p is None:return None
+        M[c],M[p]=M[p],M[c]
+        M=[r if i==c else [a-r[c]/M[c][c]*b for a,b in zip(r,M[c])] for i,r in enumerate(M)]
+    return [M[i][3]/M[i][i] for i in range(3)]
+random.seed(1);sols={}
+for it in range(20000):
+    q=random.sample(S,4);p0,r0=q[0][1],q[0][2]
+    M=[[2*(p[i]-p0[i]) for i in range(3)] for _,p,_ in q[1:]]
+    v=[r0-r+sum(x*x for x in p)-sum(x*x for x in p0) for _,p,r in q[1:]]
+    x=solve(M,v)
+    if x:
+        x=tuple(map(round,x))
+        if all(-1500<=a<=1500 for a in x):
+            g=chk(x)
+            if len(g)>=15:sols[x]=g
+print({k:len(v) for k,v in sols.items()},len(bad))
+(x,g),=[(k,v) for k,v in sols.items() if len(v)==bc['genuine_ranges']]
+b0=','.join(map(str,x))+'|'+','.join(bad)+'|'+','.join(sorted(i for i,_,_ in S if i not in g));print(b0)
+o=obs(R[1])[0]['json'];A=o['first'];B=o['second'];n,m=len(A),len(B)
+best={(n,m):(0,'')}
+for i in range(n,-1,-1):
+    for j in range(m,-1,-1):
+        c=[]
+        if i<n and j<m:w,s=best[i+1,j+1];c.append((w+o['substitution'][A[i]][B[j]],'M'+s))
+        if i<n:w,s=best[i+1,j];c.append((w+o['deletion'][A[i]],'D'+s))
+        if j<m:w,s=best[i,j+1];c.append((w+o['insertion'][B[j]],'I'+s))
+        if c:best[i,j]=min(c)
+b1=f"{best[0,0][0]}|{best[0,0][1]}";print(b1)
+nxt(18,[b0,b1])
+
