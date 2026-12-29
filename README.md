@@ -11,7 +11,7 @@
   </tr>
   <tr>
     <td><b>Members</b></td>
-    <td>Divija G K (@rexy_17)<br>Aditya P S (@Optius_Prime)</td>
+    <td>Divija G K (@rexy_17)<br>Aditya P S (@Optimus_Prime)</td>
   </tr>
   <tr>
     <td><b>Rank</b></td>
