@@ -40,20 +40,3 @@
 
 <p>This discovery connected the Instagram investigation to the challenge and provided another important clue to follow.</p>
 
-<h2>Step 5: Connecting Part One and Part Two</h2>
-
-<p>The challenge description also stated:</p>
-
-<blockquote>
-"Part one gave you something to carry. Do not leave it at the gate."
-</blockquote>
-
-<p>This suggests that the information or result obtained from Part One is required to proceed with Part Two.</p>
-
-<p>Therefore, the next step is to connect the findings from Part One with the clues about the admins' debt and ledger in Part Two.</p>
-
-<h2>Conclusion</h2>
-
-<p>Through Discord and Instagram OSINT investigation, we identified the person behind the Jack Sparrow identity, discovered his two Instagram accounts, and found a comment marked as FLAG containing the BYPASS 26-27 reference.</p>
-
-<p>The discovered string is an intermediate clue and has not yet been confirmed as the final flag for Greedy Admins? II.</p>
