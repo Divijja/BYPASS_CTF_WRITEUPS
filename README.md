@@ -10,7 +10,7 @@
     <td>Flag4h0lics</td>
   </tr>
   <tr>
-    <td><b>Authors</b></td>
+    <td><b>Members</b></td>
     <td>Divija G K (@rexy_17)<br>Aditya P S (@Optius_Prime)</td>
   </tr>
   <tr>
