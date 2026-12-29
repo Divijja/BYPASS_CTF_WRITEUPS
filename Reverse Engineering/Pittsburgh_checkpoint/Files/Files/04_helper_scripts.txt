@@ -1,0 +1,379 @@
+===== FILE: common.py (1041 bytes) =====
+import sys,struct,zlib
+d=open(sys.argv[1],'rb').read()
+p=12+struct.unpack('>I',d[8:12])[0]
+S={}
+while p+8<=len(d):
+    t=d[p:p+4];n=struct.unpack('>I',d[p+4:p+8])[0]
+    S[t]=d[p+8:p+8+n];p+=8+n
+def dec(b): return [(b[i+2]^0xCA,b[i]^0x84,b[i+1]^0xF8) for i in range(0,len(b),3)]
+def run(ins,c,inv=False):
+    c=list(c)
+    for o,a,b in (reversed(ins) if inv else ins):
+        s=-1 if inv else 1
+        if o==0: c[a]^=b
+        elif o==1: c[a]=(c[a]+s*b)&255
+        elif o==2:
+            r=(s*b)%8; c[a]=((c[a]<<r)|(c[a]>>(8-r)))&255
+        elif o==3: c[a],c[b]=c[b],c[a]
+        elif o==4: assert a!=b; c[a]=(c[a]+s*c[b])&255
+        elif o==5:
+            k=(2*b+1)&255; c[a]=(c[a]*(pow(k,-1,256) if inv else k))&255
+        elif o==6: assert a!=b; c[a]^=c[b]
+    return c
+
+T=S[b'TRCE'];q=0;recs=[]
+while q<len(T):
+    n=T[q];q+=1
+    b=T[q:q+80];q+=80;ph=T[q:q+3*n];q+=3*n;e=T[q:q+80];q+=80
+    recs.append((n,b,ph,e))
+outs=[run(dec(ph),b) for n,b,ph,e in recs]
+exps=[list(e) for n,b,ph,e in recs]
+befs=[list(b) for n,b,ph,e in recs]
+
+===== FILE: last.py (251 bytes) =====
+exec(open('s13.py').read().split("print(info")[0])
+ct=recs[16]
+ks=hashlib.shake_256(info['domain'].encode()+struct.pack('>I',17)+open('key16.txt','rb').read().decode().encode()).digest(len(ct))
+print(zlib.decompress(bytes(a^b for a,b in zip(ct,ks))))
+
+===== FILE: nx.py (375 bytes) =====
+# usage: python -I nx.py stage1.bin N keyfile  -> open record N
+exec(open('s13.py').read().split("print(info")[0])
+n=int(sys.argv[2])
+T=openrec(n,open(sys.argv[3]).read())
+k=0
+for t,v in T:
+    if t=='SPEC': k+=1
+    open('r%d_%d.%s'%(n,k,t.lower()),'wb').write(v)
+    print('=====',n,k,t,len(v))
+    if t=='SPEC': print(v.decode())
+    else: print(v[:700].decode('latin1'))
+
+===== FILE: p1.py (1864 bytes) =====
+exec(open('s13.py').read().split("print(info")[0])
+import numpy as np, random
+J={f['name']:f['json'] for f in json.loads(open('rec1.data','rb').read())}
+C=J['calibration.json']
+pairs=C['feature_pairs']
+perm=[]
+for i in range(8):
+    sc=sorted(((sum(p['sensor_b'][i]==p['canonical'][j] for p in pairs),j) for j in range(8)),reverse=True)
+    perm.append(sc[0][1])
+q=C['quantum'];lo,hi=C['bias_bounds']
+gb=sorted(((sum((g*r['level']+b)//q*q==r['reading'] for r in C['gain_calibration']),g,b) for g in C['gain_options'] for b in range(lo,hi+1)),reverse=True)
+print(perm,gb[:4])
+g,b=gb[0][1:]
+A=J['instrument-a.json'];B=J['instrument-b.json']
+XA=np.array([[1]+r['features'] for r in A['rows']]);yA=np.array([r['reading'] for r in A['rows']])
+XB=np.zeros((len(B['rows']),9),int);XB[:,0]=1
+for k,r in enumerate(B['rows']):
+    for i,j in enumerate(perm): XB[k,j+1]=r['features'][i]
+yB=np.array([r['reading'] for r in B['rows']])
+needA=len(yA)-A['bad_count'];needB=len(yB)-B['bad_count']
+rng=random.Random(1);seen=set()
+for it in range(3000000):
+    idx=rng.sample(range(len(yA)),9)
+    try: c=np.linalg.solve(XA[idx],yA[idx])
+    except np.linalg.LinAlgError: continue
+    ci=np.rint(c).astype(int)
+    if np.abs(c-ci).max()>1e-6 or np.abs(ci).max()>27: continue
+    if tuple(ci) in seen: continue
+    seen.add(tuple(ci))
+    okA=XA@ci==yA; okB=(g*(XB@ci)+b)//q*q==yB
+    print(it,ci,okA.sum(),needA,okB.sum(),needB,flush=True)
+    if okA.sum()==needA and okB.sum()==needB:
+        bad=sorted([r['id'] for r,o in zip(A['rows'],okA) if not o]+[r['id'] for r,o in zip(B['rows'],okB) if not o])
+        ans=','.join(map(str,ci))+'|'+','.join(map(str,perm))+f'|{g},{b}|'+','.join(bad)
+        print(ans); open('ans1.txt','w').write(ans); break
+for i in range(8): print(i, sorted((sum(p['sensor_b'][i]==p['canonical'][j] for p in pairs) for j in range(8)),reverse=True)[:2])
+
+===== FILE: r1.py (246 bytes) =====
+exec(open('s13.py').read())
+h,T=openrec(1,open('dispatch.bin').read())
+open('rec1.spec','wb').write(T[b'SPEC']);open('rec1.data','wb').write(T[b'DATA'])
+print(h,{k:len(v) for k,v in T.items()})
+print(T[b'SPEC'].decode())
+print(T[b'DATA'][:1500])
+
+===== FILE: s2.py (1379 bytes) =====
+import sys,struct,zlib
+d=open(sys.argv[1],'rb').read()
+p=12+struct.unpack('>I',d[8:12])[0]
+S={}
+while p+8<=len(d):
+    t=d[p:p+4];n=struct.unpack('>I',d[p+4:p+8])[0]
+    S[t]=d[p+8:p+8+n];p+=8+n
+def dec(b): return [(b[i+2]^0xCA,b[i]^0x84,b[i+1]^0xF8) for i in range(0,len(b),3)]
+def run(ins,c,inv=False):
+    c=list(c)
+    for o,a,b in (reversed(ins) if inv else ins):
+        s=-1 if inv else 1
+        if o==0: c[a]^=b
+        elif o==1: c[a]=(c[a]+s*b)&255
+        elif o==2:
+            r=(s*b)%8; c[a]=((c[a]<<r)|(c[a]>>(8-r)))&255
+        elif o==3: c[a],c[b]=c[b],c[a]
+        elif o==4: assert a!=b; c[a]=(c[a]+s*c[b])&255
+        elif o==5:
+            k=(2*b+1)&255; c[a]=(c[a]*(pow(k,-1,256) if inv else k))&255
+        elif o==6: assert a!=b; c[a]^=c[b]
+    return c
+T=S[b'TRCE']; q=1
+for k in range(T[0]):
+    n=(len(T)-1)//T[0]//3-160//3 if False else ((len(T)-1)//T[0]-160)//3
+    before=T[q:q+80]; q+=80
+    ins=dec(T[q:q+3*n]); q+=3*n
+    exp=T[q:q+80]; q+=80
+    out=run(ins,before)
+    print('trace',n,'direct match',sum(x==y for x,y in zip(out,exp)),'xor',sorted({x^y for x,y in zip(out,exp)})[:8],'sub',sorted({(y-x)&255 for x,y in zip(out,exp)})[:8], sorted(out)==sorted(exp))
+    open('tr%d.bin'%k,'wb').write(bytes(out)+exp)
+print(q,len(T))
+P=dec(S[b'PROG']); init=run(P,S[b'TERM'],True)
+print(len(P),bytes(init))
+open('init.bin','wb').write(bytes(init))
+
+===== FILE: s3.py (555 bytes) =====
+import sys,struct,collections
+exec(open(sys.argv[2]).read().split("T=S[b'TRCE']")[0])
+T=S[b'TRCE']
+print(T[:200].hex())
+good=[T[i+2]^0xCA<7 for i in range(len(T)-2)]
+# locate runs of valid 3-byte instructions
+i=1; runs=[]
+while i<len(T)-2:
+    j=i
+    while j+2<len(T) and (T[j+2]^0xCA)<7 and (T[j]^0x84)<80: j+=3
+    if j-i>60: runs.append((i,j,(j-i)//3)); i=j
+    else: i+=1
+print(runs)
+P=S[b'PROG']; I=dec(P)
+print(max(a for o,a,b in I), [ (o,max(b for x,a,b in I if x==o)) for o in range(7)], sum(1 for o,a,b in I if o in(3,4,6) and (a==b or b>=80)))
+
+===== FILE: s4.py (304 bytes) =====
+import sys,struct,zlib
+exec(open(sys.argv[2]).read().split("T=S[b'TRCE']")[0])
+c=bytes(run(dec(S[b'PROG']),S[b'TERM'],True))
+print(c)
+n=c[2]; data=c[3:3+n]
+print(c[:2],n,data,struct.unpack('>I',c[3+n:7+n])[0])
+for name,x in [('data',data),('lendata',c[2:3+n]),('all',c[:3+n])]: print(name,zlib.crc32(x))
+
+===== FILE: s5.py (706 bytes) =====
+import sys,struct,zlib
+exec(open(sys.argv[2]).read().split("T=S[b'TRCE']")[0])
+T=S[b'TRCE']
+q=0;recs=[]
+while q<len(T):
+    n=T[q];q+=1
+    b=T[q:q+80];q+=80;ph=T[q:q+3*n];q+=3*n;e=T[q:q+80];q+=80
+    recs.append((n,b,ph,e))
+print(len(recs),q,len(T),[r[0] for r in recs])
+for n,b,ph,e in recs[:3]:
+    ins=dec(ph); print(n,ins[:10])
+    print(list(b)); print(list(e))
+print('---')
+for n,b,ph,e in recs[:8]:
+    ins=dec(ph); o=run(ins,b)
+    diff=[i for i in range(80) if o[i]!=e[i]]
+    changed=[i for i in range(80) if b[i]!=e[i]]
+    print(ins, 'diff',len(diff),'before!=export',len(changed))
+    x=[o[i]^e[i] for i in range(80)]; print(' xor',x[:16]); print(' sub',[(e[i]-o[i])&255 for i in range(16)])
+
+===== FILE: s6.py (379 bytes) =====
+exec(open('common.py').read())
+for label,X in [('out',outs),('before',befs)]:
+    found={}
+    for i in range(80):
+        for j in range(80):
+            f={};ok=True
+            for x,e in zip(X,exps):
+                if f.setdefault(x[j],e[i])!=e[i]: ok=False;break
+            if ok: found.setdefault(i,[]).append(j)
+    print(label,len(recs),len(found),list(found.items()))
+
+===== FILE: s7.py (620 bytes) =====
+exec(open('common.py').read())
+def score(i,j):
+    f={}
+    for x,e in zip(befs,exps): pass
+    from collections import defaultdict,Counter
+    g=defaultdict(Counter)
+    for x,e in zip(outs,exps): g[x[j]][e[i]]+=1
+    return sum(sum(c.values())-max(c.values()) for c in g.values()), len(g)
+for i in [1,2,18,20,23,29]:
+    j=min(range(80),key=lambda j:score(i,j)[0])
+    pairs=sorted({(x[j],e[i]) for x,e in zip(outs,exps)})[:12]
+    print(i,j,score(i,j),pairs)
+    print(' xor',{a^b for a,b in pairs},'\n sub',{(b-a)&255 for a,b in pairs})
+for i in [0,3,4,5]:
+    print(i,sorted((score(i,j),j) for j in range(80))[:4])
+
+===== FILE: s8.py (1000 bytes) =====
+exec(open('common.py').read())
+rol=lambda v,r:((v<<r)|(v>>(8-r)))&255
+pairsof=lambda i,j:sorted({(x[j],e[i]) for x,e in zip(outs,exps)})
+good=[(1,64),(2,17),(18,72),(20,50),(23,0),(29,31),(31,51),(37,69),(47,58),(51,2),(55,79),(56,61),(57,1),(58,8),(71,3),(72,71),(74,35),(77,32)]
+for i,j in good:
+    P=pairsof(i,j); res=[]
+    x0,e0=P[0]
+    for k in range(256):
+        if all((x^k)==e for x,e in P): res.append(('xor',k))
+        c=(e0-(x0^k))&255
+        if all(((x^k)+c)&255==e for x,e in P): res.append(('xor-add',k,c))
+        c=(e0^((x0+k)&255))
+        if all(((x+k)&255)^c==e for x,e in P): res.append(('add-xor',k,c))
+    for a in range(1,256,2):
+        c=(e0-a*x0)&255
+        if all((a*x+c)&255==e for x,e in P): res.append(('aff',a,c))
+    for r in range(8):
+        c=e0^rol(x0,r)
+        if all(rol(x,r)^c==e for x,e in P): res.append(('rol-xor',r,c))
+        c=(e0-rol(x0,r))&255
+        if all((rol(x,r)+c)&255==e for x,e in P): res.append(('rol-add',r,c))
+    print(i,j,res[:4])
+
+===== FILE: s9.py (191 bytes) =====
+exec(open('common.py').read())
+for i,j in [(2,17),(18,72),(56,61),(1,64)]:
+    P=sorted({(x[j],e[i]) for x,e in zip(outs,exps)})
+    print(i,j,len(P),[(x,e,x^e,(e-x)&255) for x,e in P][::3])
+
+===== FILE: s10.py (819 bytes) =====
+exec(open('common.py').read())
+from collections import Counter
+def fit():
+    res=[]
+    for i in range(80):
+        best=max((Counter(x[j]^e[i] for x,e in zip(outs,exps)).most_common(1)[0][::-1]+(j,) for j in range(80)))
+        res.append(best)  # count,k,j
+    return res
+res=fit()
+print([r[0] for r in res])
+print('perm unique',len({r[2] for r in res}))
+# which opcodes touch cells in failing traces
+bad=Counter();tot=Counter()
+for t,((n,b,ph,e),o) in enumerate(zip(recs,outs)):
+    ok=all(o[j]^k==e[i] for i,(c,k,j) in enumerate(res))
+    ops={x[0] for x in dec(ph)}
+    for p in ops: tot[p]+=1; bad[p]+= not ok
+    if not ok and t<100:
+        w=[(j,o[j],e[i]^k) for i,(c,k,j) in enumerate(res) if o[j]^k!=e[i]]
+        if len(w)<4: print(t,dec(ph),'wrong',w,[(j,b[j]) for j,_,_ in w])
+print('bad',bad,'tot',tot)
+
+===== FILE: s11.py (462 bytes) =====
+exec(open('s10.py').read().split("res=fit()")[0])
+import itertools
+res=fit()
+want=[[0]*80 for _ in recs]
+for t,e in enumerate(exps):
+    for i,(c,k,j) in enumerate(res): want[t][j]=e[i]^k
+def total(m):
+    s=0
+    for t,(n,b,ph,e) in enumerate(recs):
+        o=run([(m[x],a,c) for x,a,c in dec(ph)],b)
+        s+=sum(u==v for u,v in zip(o,want[t]))
+    return s
+sc=sorted(((total(m),m) for m in itertools.permutations(range(7))),reverse=True)
+print(sc[:4],8000)
+
+===== FILE: s12.py (607 bytes) =====
+exec(open('s10.py').read().split("res=fit()")[0])
+import struct,zlib
+m=(2,0,6,5,4,3,1)
+res=fit()
+term=S[b'TERM']
+def unexport(e):
+    c=[0]*80
+    for i,(n,k,j) in enumerate(res): c[j]=e[i]^k
+    return c
+prog=[(m[o],a,b) for o,a,b in dec(S[b'PROG'])]
+for label,start in [('unexported',unexport(term)),('raw',list(term))]:
+    c=bytes(run(prog,start,True))
+    print(label,c)
+    if c[:2]==b'CV':
+        n=c[2]; data=c[3:3+n]
+        print(n,data,hex(struct.unpack('>I',c[3+n:7+n])[0]),hex(zlib.crc32(data)),hex(zlib.crc32(c[2:3+n])),hex(zlib.crc32(c[:3+n])))
+        open('dispatch.bin','wb').write(data)
+
+===== FILE: s13.py (693 bytes) =====
+import sys,struct,zlib,hashlib,json
+exec(open('common.py').read().split("T=S[b'TRCE']")[0])
+info=json.loads(S[b'ARCI']); A=S[b'ARCV']
+recs=[];q=0
+while q<len(A):
+    n=struct.unpack('>I',A[q:q+4])[0];recs.append(A[q+4:q+4+n]);q+=4+n
+def openrec(seq,prev):
+    ct=recs[seq-1]
+    ks=hashlib.shake_256(info['domain'].encode()+struct.pack('>I',seq)+prev.encode()).digest(len(ct))
+    pt=zlib.decompress(bytes(a^b for a,b in zip(ct,ks)))
+    assert pt[:4]==b'CVM4'
+    T=[];p=4
+    while p+8<=len(pt):
+        n=struct.unpack('>I',pt[p+4:p+8])[0];T.append((pt[p:p+4].decode(),pt[p+8:p+8+n]));p+=8+n
+    assert p==len(pt)
+    return T
+print(info, len(recs),[len(r) for r in recs])
+
+===== FILE: sm2.py (395 bytes) =====
+import glob,json,sys
+n=sys.argv[1]
+for f in sorted(glob.glob(f'r{n}_*.spec')): print('=====',f); print(open(f,encoding='utf8').read())
+for f in sorted(glob.glob(f'r{n}_*.data')):
+    for x in json.load(open(f)):
+        j=x.get('json',x)
+        print(f,x.get('name'),{k:(len(v) if isinstance(v,(list,dict)) else '') for k,v in j.items()} if isinstance(j,dict) else len(j), json.dumps(j)[:700])
+
+===== FILE: sm.py (303 bytes) =====
+import json,sys
+for f in sys.argv[1:]:
+    for x in json.load(open(f)):
+        j=x.get('json',x)
+        if isinstance(j,dict): print(f,x.get('name'),{k:(f'<{len(v)}>' if isinstance(v,(list,dict,str)) and len(str(v))>150 else v) for k,v in j.items()})
+        else: print(f,x.get('name'),str(j)[:300])
+
+===== FILE: t2.py (354 bytes) =====
+exec(open('s13.py').read().split("print(info")[0])
+a=open('ans1.txt').read()
+for seq in range(2,18):
+    ct=recs[seq-1]
+    for s in (seq,1,seq-1,seq-2):
+        ks=hashlib.shake_256(b'SE'+struct.pack('>I',s)+a.encode()).digest(2)
+        x=bytes(u^v for u,v in zip(ct[:2],ks))
+        if x[0]==0x78 and (x[0]*256+x[1])%31==0: print('hit',seq,s,x.hex())
+
+===== FILE: t3.py (879 bytes) =====
+exec(open('s13.py').read().split("print(info")[0])
+a=open('ans1.txt').read(); d=open('dispatch.bin').read()
+c,p,g,ids=a.split('|'); ids=ids.split(',')
+A=[i for i in ids if i[0]=='A']; B=[i for i in ids if i[0]=='B']
+V={'ans':a,'d':d,'d\\na':d+'\n'+a,'a\\nd':a+'\n'+d,'ids|':f'{c}|{p}|{g}|{",".join(A)}|{",".join(B)}','noid':f'{c}|{p}|{g}','sp':f'{c}|{p}|{g}{",".join(ids)}','nobar':f'{c}|{p}|{g},{",".join(ids)}',
+'lines':'\n'.join([c,p,g,",".join(ids)]),'sha':hashlib.sha256(a.encode()).hexdigest(),'d|a':d+a,'comma':f'{c}|{p}|{g}|'+', '.join(ids)}
+for name,pr in V.items():
+    for seq in range(2,18):
+        for s in (seq,seq-1,1):
+            ks=hashlib.shake_256(b'SE'+struct.pack('>I',s)+pr.encode()).digest(2)
+            x=bytes(u^v for u,v in zip(recs[seq-1][:2],ks))
+            if x[0]==0x78 and (x[0]*256+x[1])%31==0:
+                print('hit',name,seq,s,x.hex())
+
+===== FILE: t4.py (473 bytes) =====
+exec(open('s13.py').read().split("print(info")[0])
+d=open('dispatch.bin').read()
+ct=recs[0]
+ks=hashlib.shake_256(b'SE'+struct.pack('>I',1)+d.encode()).digest(len(ct))
+z=zlib.decompressobj(); pt=z.decompress(bytes(a^b for a,b in zip(ct,ks)))
+print(len(pt), z.eof, len(z.unused_data), pt[:20], pt[1000:1060], pt[-120:])
+for f in json.loads(open('rec1.data','rb').read()): print(f.keys(), {k:(v if not isinstance(v,list) else '...') for k,v in f['json'].items()})
+print(info)
+
+===== FILE: t.py (339 bytes) =====
+exec(open('s13.py').read().split("print(info")[0])
+a=open('ans1.txt').read(); d=open('dispatch.bin').read()
+for name,p in [('ans',a),('d+ans',d+'\n'+a),('dans',d+a),('ans+nl',a+'\n'),('seq',a)]:
+    for seq in (2,):
+        try: openrec(seq,p); print('OK',name)
+        except Exception as e: print(name,e)
+print(open('rec1.spec').read())
+

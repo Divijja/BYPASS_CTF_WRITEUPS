@@ -1,0 +1,831 @@
+===== FILE: q1_1.py (742 bytes) =====
+import json
+j=json.load(open('r1_1.data'))[0]['json']
+print({k:v for k,v in j.items() if k not in('rules','terminals','leaf_costs')})
+t=j['terminals'];n=len(t);S=j['symbols'];L=j['leaf_costs']
+best={}
+for i in range(n): best[i,i+1]={s:(L[s][t[i]],f'{s}({t[i]})') for s in S}
+for w in range(2,n+1):
+    for i in range(n-w+1):
+        d={}
+        for k in range(i+1,i+w):
+            for p,l,r,c in j['rules']:
+                if l in best[i,k] and r in best[k,i+w]:
+                    a=best[i,k][l];b=best[k,i+w][r]
+                    v=(a[0]+b[0]+c,f'{p}({a[1]},{b[1]})')
+                    if p not in d or v<d[p]: d[p]=v
+        best[i,i+w]=d
+c,tree=best[0,n][j.get('root','A')]
+open('a1_1.txt','w').write(f'{c}|{tree}');print(c,tree)
+
+===== FILE: q2_1.py (941 bytes) =====
+import json,itertools,zlib
+j=json.load(open('r2_1.data'))[0]['json']
+print(str(j['program'])[:600], j['crc32'])
+F={'ADD':lambda a,b:(a+b)&255,'SUB':lambda a,b:(a-b)&255,'MUL':lambda a,b:(a*b)&255,'XOR':lambda a,b:a^b,
+'ROL':lambda a,b:((a<<(b%8))|(a>>(8-b%8)))&255,'MIX':lambda a,b:(3*a+5*b)&255}
+def ev(e,m):
+    s=[]
+    for t in e:
+        if isinstance(t,str): b=s.pop();a=s.pop();s.append(F[m[t]](a,b))
+        else: s.append(t)
+    assert len(s)==1
+    return s[0]
+ops=j['operators']
+for p in itertools.permutations(F):
+    m=dict(zip(ops,p))
+    bad=sum(ev(c['expression'],m)!=c['result'] for c in j['calibration'])
+    if bad<=5:
+        prog=j['program']
+        msg=bytes(ev(e['expression'] if isinstance(e,dict) else e,m) for e in prog)
+        print(bad,m,msg,zlib.crc32(msg)==j['crc32'])
+        if zlib.crc32(msg)==j['crc32']:
+            open('a2_1.txt','w').write(msg.decode()+'|'+','.join(f'{t}:{m[t]}' for t in sorted(m)))
+
+===== FILE: q2_2.py (1436 bytes) =====
+import json,itertools,zlib,random
+J=json.load(open('r2_2.data'))[0]['json']
+mon=[0]+[1<<i for i in range(8)]+[(1<<i)|(1<<k) for i in range(8) for k in range(i+1,8)]
+def feat(x): return sum(1<<n for n,m in enumerate(mon) if x&m==m)
+ex=J['examples'];X=[feat(a) for a,b in ex]
+def solve(rows):
+    piv={}
+    for v,y in rows:
+        v|=y<<37
+        while v&((1<<37)-1):
+            h=(v&((1<<37)-1)).bit_length()-1
+            if h in piv: v^=piv[h]
+            else: piv[h]=v;break
+        else:
+            if v>>37: return None
+    if len(piv)<37: return None
+    sol=0
+    for h in range(37):
+        v=piv[h]
+        bit=(v>>37)^(bin(v&sol&((1<<h)-1)).count('1')&1)
+        sol|=(bit&1)<<h
+    return sol
+rng=random.Random(3);coef=[]
+for j in range(8):
+    y=[(b>>j)&1 for a,b in ex]
+    best=(999,None)
+    for it in range(400000):
+        s=solve([(X[i],y[i]) for i in rng.sample(range(len(ex)),40)])
+        if s is None: continue
+        e=sum((bin(X[i]&s).count('1')&1)!=y[i] for i in range(len(ex)))
+        if e<best[0]: best=(e,s)
+        if best[0]<=len(ex)//12: break
+    print(j,best[0],it,flush=True);coef.append(best[1])
+P=[sum((bin(feat(x)&coef[j]).count('1')&1)<<j for j in range(8)) for x in range(256)]
+print('bijective',len(set(P))==256)
+inv={v:k for k,v in enumerate(P)}
+msg=bytes(inv[c] for c in J['ciphertext'])
+print(msg,zlib.crc32(msg)==J['crc32'])
+open('a2_2.txt','w').write(msg.decode()+'|'+bytes(P).hex())
+
+===== FILE: q3_1.py (1404 bytes) =====
+import json
+J=json.load(open('r3_1.data'))[0]['json'];p=J['prime'];rows=J['rows'];dn=J['numerator_degree'];dd=J['denominator_degree'];e=J['faults']
+nP=dn+e+1; nQ=dd+e
+M=[[pow(x,i,p) for i in range(nP)]+[(-y*pow(x,i,p))%p for i in range(nQ)]+[y*pow(x,nQ,p)%p] for x,y in rows]
+n=nP+nQ;r=0;piv=[]
+for c in range(n):
+    k=next((i for i in range(r,len(M)) if M[i][c]),None)
+    if k is None: continue
+    M[r],M[k]=M[k],M[r];inv=pow(M[r][c],-1,p);M[r]=[v*inv%p for v in M[r]]
+    for i in range(len(M)):
+        if i!=r and M[i][c]:
+            f=M[i][c];M[i]=[(a-f*b)%p for a,b in zip(M[i],M[r])]
+    piv.append(c);r+=1
+assert all(not M[i][n] for i in range(r,len(M)))
+sol=[0]*n
+for i,c in enumerate(piv): sol[c]=M[i][n]
+P=sol[:nP];Q=sol[nP:]+[1]
+def trim(a):
+    while a and not a[-1]: a.pop()
+    return a
+def dm(a,b):
+    a=a[:];q=[0]*max(1,len(a)-len(b)+1);inv=pow(b[-1],-1,p)
+    while len(trim(a))>=len(b):
+        s=len(a)-len(b);f=a[-1]*inv%p;q[s]=f
+        for i,v in enumerate(b): a[s+i]=(a[s+i]-f*v)%p
+    return q,a
+a,b=trim(P[:]),trim(Q[:])
+while b: a,b=b,dm(a,b)[1]
+g=[v*pow(a[-1],-1,p)%p for v in a]
+N=trim(dm(P,g)[0]);D=trim(dm(Q,g)[0])
+ev=lambda c,x:sum(v*pow(x,i,p) for i,v in enumerate(c))%p
+bad=sorted(x for x,y in rows if ev(D,x)*y%p!=ev(N,x))
+print(len(N)-1,len(D)-1,D[-1],len(bad))
+open('a3_1.txt','w').write(','.join(map(str,N))+'|'+','.join(map(str,D))+'|'+','.join(map(str,bad)))
+
+===== FILE: q3_2.py (1812 bytes) =====
+import json,base64,zlib,hashlib
+from collections import Counter
+J={x['name']:x for x in json.load(open('r3_2.data'))}
+card=J['archive-card.json']['json'];cal=J['codec-calibration.json']['json']
+tab={w['index']:Counter(w['observations']).most_common(1)[0][0] for w in cal['witnesses']}
+init=[tab[i] for i in range(len(tab))];assert len(set(init))==95
+def bwt_inv(L,row):
+    order=sorted(range(len(L)),key=lambda i:L[i])  # F->L
+    out=[];i=row
+    for _ in L:
+        i=order[i];out.append(L[i])
+    return bytes(out)
+cands=[]
+for name,x in J.items():
+    if not name.startswith('weaves'): continue
+    b=base64.b64decode(x['base64']);crc=int.from_bytes(b[:4],'big');size=int.from_bytes(b[4:6],'big');par=b[6];rs=b[7:]
+    if len(rs)%2: continue
+    t=init[:];L=[];ok=True
+    for c,i in zip(rs[::2],rs[1::2]):
+        if c==0 or i>=95: ok=False;break
+        for _ in range(c):
+            v=t.pop(i);t.insert(0,v);L.append(v)
+    if not ok or len(L)!=size: continue
+    for r in range(size):
+        s=bwt_inv(L,r)
+        if zlib.crc32(s)==crc: cands.append((s,crc,par,name));break
+uniq={c[0]:c for c in cands}.values()
+by={}
+for c in uniq: by.setdefault(int(c[0][:2]),[]).append(c)
+print(len(cands),{k:len(v) for k,v in sorted(by.items())})
+def dfs(i,chain):
+    if i==card['parts']:
+        msg=b''.join(c[0][3:] for c in chain)
+        if chain[-1][1]==card['terminal_crc32']:
+            for nm,d in [('msg',msg),('full',b''.join(c[0] for c in chain))]:
+                if hashlib.sha256(d).hexdigest()==card['archive_sha256']:
+                    print('OK',nm,msg);open('a3_2.txt','wb').write(msg);return True
+        return False
+    for c in by.get(i,[]):
+        if not chain or c[2]==chain[-1][1]&255:
+            if dfs(i+1,chain+[c]): return True
+    return False
+if not dfs(0,[]): print('FAIL')
+
+===== FILE: q4_1.py (1315 bytes) =====
+import json,zlib
+J={x['name']:x['json'] for x in json.load(open('r4_1.data'))}
+cal=J['codebook-calibration.json'];cap=J['capture.json'];tr=cal['training']
+def ham(n):
+    d=[(n>>s)&1 for s in (3,2,1,0)]
+    c=[0]*8;c[3],c[5],c[6],c[7]=d
+    c[1]=c[3]^c[5]^c[7];c[2]=c[3]^c[6]^c[7];c[4]=c[5]^c[6]^c[7]
+    return c[1:]
+perm=[];pol=[]
+for k in range(7):
+    sc=sorted(((sum(o[k]==ham(n)[j]^p for n,o in tr),j,p) for j in range(7) for p in (0,1)),reverse=True)
+    print(k,sc[:2],len(tr));perm.append(sc[0][1]);pol.append(sc[0][2])
+print(cal['plane_tags'],cap['planes'],cap['word_count'])
+tags=cal['plane_tags'];N=cap['word_count'];bits=cap['bits']
+def plane_bit(t):  # which exported bit a tag stands for
+    return next(x['actual_plane'] for x in tags if x['tag']==t)
+obs=[[0]*7 for _ in range(N)]
+for p,t in enumerate(cap['planes']):
+    k=plane_bit(t)
+    for w in range(N): obs[w][k]=int(bits[p*N+w])
+nib=[]
+for o in obs:
+    c=[0]*7
+    for k in range(7): c[perm[k]]=o[k]^pol[k]
+    s=0
+    for i in range(7):
+        if c[i]: s^=i+1
+    if s: c[s-1]^=1
+    nib.append(c[2]*8+c[4]*4+c[5]*2+c[6])
+by=bytes(nib[i]*16+nib[i+1] for i in range(0,N,2))
+msg=by[:-4];print(msg,zlib.crc32(msg)==int.from_bytes(by[-4:],'big'))
+open('a4_1.txt','w').write(msg.decode()+'|'+','.join(map(str,perm))+'|'+''.join(map(str,pol)))
+
+===== FILE: q4_2.py (858 bytes) =====
+import json,hashlib
+J=json.load(open('r4_2.data'))[0]['json'];pr=J['probes'];tg=J['target'];M=251
+print(len(pr),[len(x[0]) for x in pr][:3])
+found=False
+for a in range(M):
+  for P in range(5,11):
+    res={};
+    for m,c in pr:
+        for i in range(1,len(m)):
+            res.setdefault(i%P,[]).append((c[i]-m[i]-a*c[i-1])%M)
+    if all(max(map(v.count,set(v)))>=len(v)-1 for v in res.values()):
+        k=[max(set(res[r]),key=res[r].count) for r in range(P)]
+        ivs=[(c[0]-m[0]-k[0])*pow(a,-1,M)%M if a else 0 for m,c in pr]
+        iv=max(set(ivs),key=ivs.count)
+        msg=[];prev=iv
+        for i,c in enumerate(tg):
+            msg.append((c-k[i%P]-a*prev)%M);prev=c
+        b=bytes(msg);h=hashlib.sha256(b).hexdigest()==J['answer_sha256']
+        print(a,P,k,iv,b,h)
+        if h and not found: found=True;open('a4_2.txt','w').write(b.decode())
+
+===== FILE: q5_1.py (1547 bytes) =====
+import json,hashlib,itertools
+J=json.load(open('r5_1.data'))[0]['json'];W=J['width'];pr=J['probes']
+print(J['packing'],str(J['target'])[:200])
+def solve(rows,n):
+    piv={}
+    for v,y in rows:
+        v|=y<<n
+        while v&((1<<n)-1):
+            h=(v&((1<<n)-1)).bit_length()-1
+            if h in piv: v^=piv[h]
+            else: piv[h]=v;break
+        else:
+            if v: return None
+    s=0
+    for h in sorted(piv):
+        v=piv[h];s|=(((v>>n)^bin(v&s&((1<<h)-1)).count('1'))&1)<<h
+    return s,len(piv)
+F=[]
+for i in range(W):
+    sols=[]
+    for pair in (itertools.combinations(range(i),2) if i>=2 else [None]):
+        rows=[((x&((1<<i)-1))|(1<<i)|(((x>>pair[0])&(x>>pair[1])&1)<<(i+1) if pair else 0), ((y^x)>>i)&1) for x,y in pr]
+        # coefficient of product term fixed to 1
+        rows=[(v&((1<<(i+1))-1), t^((v>>(i+1))&1)) for v,t in rows]
+        r=solve(rows,i+1)
+        if r: sols.append((pair,r))
+    assert len(sols)==1 and sols[0][1][1]==i+1,(i,len(sols))
+    F.append((sols[0][0],sols[0][1][0]))
+def inv(y):
+    x=0
+    for i,(pair,s) in enumerate(F):
+        b=(y>>i)&1
+        b^=bin(x&s&((1<<i)-1)).count('1')&1
+        b^=(s>>i)&1
+        if pair: b^=(x>>pair[0])&(x>>pair[1])&1
+        x|=b<<i
+    return x
+xs=[inv(t) for t in J['target']]
+for order in ('big','little'):
+    m=b''.join(x.to_bytes(3,order) for x in xs)
+    for c in (m,m.rstrip(b'\0')):
+        if hashlib.sha256(c).hexdigest()==J['answer_sha256']:
+            print(c);open('a5_1.txt','w').write(c.decode());break
+    else: print('nohash',m)
+
+===== FILE: q5_2.py (2263 bytes) =====
+import json,base64,itertools
+from collections import Counter
+J={x['name']:x.get('json',x) for x in json.load(open('r5_2.data'))}
+fx=J['assembler-fixtures.json']['fixtures']
+order=[];mask=[]
+for k in range(3):
+    best=max((Counter(f['logical'][j]^bytes.fromhex(f['packed'])[k] for f in fx).most_common(1)[0][::-1]+(j,) for j in range(3)))
+    print(k,best);mask.append(best[1]);order.append(best[2])
+def dec(b):
+    out=[]
+    for p in range(0,len(b),3):
+        l=[0]*3
+        for k in range(3): l[order[k]]=b[p+k]^mask[k]
+        out.append(tuple(l))
+    return out
+tr=J['compound-traces.json']['traces']
+T=[(bytes.fromhex(t['before']),dec(bytes.fromhex(t['packed_stream'])),bytes.fromhex(t['exported_after'])) for t in tr]
+ops=sorted({o for _,ins,_ in T for o,a,b in ins});print('ops',ops,'maxa',max(a for _,i,_ in T for o,a,b in i))
+NAMES=['XOR','ADD','ROL','SWAP','MIX','MUL','XORMIX']
+def run(ins,c,m,inverse=False):
+    c=list(c)
+    for o,a,b in (ins[::-1] if inverse else ins):
+        n=m[o];s=-1 if inverse else 1
+        if n=='XOR': c[a]^=b
+        elif n=='ADD': c[a]=(c[a]+s*b)&255
+        elif n=='ROL':
+            r=(s*b)%8;c[a]=((c[a]<<r)|(c[a]>>(8-r)))&255
+        elif n=='SWAP': c[a],c[b]=c[b],c[a]
+        elif n=='MIX': c[a]=(c[a]+s*c[b])&255
+        elif n=='MUL':
+            k=(b|1)&255;c[a]=(c[a]*(pow(k,-1,256) if inverse else k))&255
+        else: c[a]^=c[b]
+    return c
+def fit(m):
+    cols=[set(range(16)) for _ in range(16)]
+    for bef,ins,exp in T:
+        try: st=run(ins,bef,m)
+        except IndexError: return None
+        for i in range(16):
+            cols[i]={j for j in cols[i] if st[j]==exp[i]}
+            if not cols[i]: return None
+    return cols
+for p in itertools.permutations(NAMES):
+    m=dict(zip(ops,p));cols=fit(m)
+    if cols:
+        perm=[next(iter(c)) for c in cols];print(m,cols)
+        prog=base64.b64decode(J['program.bin']['base64'])
+        exp=bytes.fromhex(J['terminal.json']['exported'])
+        st=[0]*16
+        for i,j in enumerate(perm): st[j]=exp[i]
+        init=run(dec(prog),st,m,True);print(bytes(init))
+        open('a5_2.txt','w').write(bytes(init).hex()+'|'+','.join(map(str,order))+'|'+','.join(map(str,mask))+'|'+','.join(map(str,perm))+'|'+','.join(f'{o}:{m[o]}' for o in ops))
+
+===== FILE: q6_1.py (1182 bytes) =====
+import json,itertools
+exec(open('q5_2.py').read().split("tr=J[")[0].split("J={x['name']")[0])
+src=open('q5_2.py').read()
+exec(src[src.index('NAMES='):src.index('def fit')])
+J={x['name']:x.get('json',x) for x in json.load(open('r6_1.data'))}
+T=[(bytes.fromhex(t['before']),[tuple(i) for i in t['instructions']],bytes.fromhex(t['exported_after'])) for t in J['calibration.json']['compound_traces']]
+ops=sorted({o for _,ins,_ in T for o,a,b in ins});N=len(T[0][0]);print(ops,N)
+for p in itertools.permutations(NAMES):
+    m=dict(zip(ops,p));cols=[set(range(N)) for _ in range(N)]
+    for bef,ins,exp in T:
+        try: st=run(ins,bef,m)
+        except IndexError: cols=None;break
+        for i in range(N): cols[i]={j for j in cols[i] if st[j]==exp[i]}
+        if not all(cols): cols=None;break
+    if cols:
+        print(m,cols);perm=[next(iter(c)) for c in cols]
+        pg=J['program.json'];exp=bytes.fromhex(pg['exported_terminal']);st=[0]*N
+        for i,j in enumerate(perm): st[j]=exp[i]
+        init=bytes(run([tuple(i) for i in pg['instructions']],st,m,True))
+        open('a6_1.txt','w').write(init.hex()+'|'+','.join(map(str,perm))+'|'+','.join(f'{o}:{m[o]}' for o in ops))
+
+===== FILE: q6_2.py (854 bytes) =====
+import json,random,itertools,numpy as np
+J=json.load(open('r6_2.data'))[0]['json'];R=J['rows'];B=J['bound']
+X=np.array([r['features'] for r in R]);y=np.array([r['output'] for r in R]);need=len(R)-J['corrupt_rows'];rng=random.Random(5);sols=set()
+for i,j in itertools.combinations(range(6),2):
+    A=np.column_stack([np.ones(len(R)),X,X[:,i]*X[:,j]]).astype(int)
+    for it in range(3000):
+        s=rng.sample(range(len(R)),8)
+        try: c=np.linalg.solve(A[s],y[s])
+        except np.linalg.LinAlgError: continue
+        ci=np.rint(c).astype(int)
+        if np.abs(c-ci).max()>1e-6 or np.abs(ci).max()>B: continue
+        ok=A@ci==y
+        if ok.sum()==need and ci[-1]!=0:
+            sols.add(f'{i},{j}|'+','.join(map(str,ci))+'|'+','.join(sorted(r['id'] for r,o in zip(R,ok) if not o)))
+print(len(sols),sols)
+open('a6_2.txt','w').write(sols.pop())
+
+===== FILE: q7_2.py (1002 bytes) =====
+import json,random
+J=json.load(open('r7_2.data'))[0]['json'];p=J['modulus'];n=J['order'];T=J['traces'];rng=random.Random(2)
+def solve(M):
+    for c in range(n):
+        k=next((i for i in range(c,n) if M[i][c]),None)
+        if k is None: return None
+        M[c],M[k]=M[k],M[c];inv=pow(M[c][c],-1,p);M[c]=[v*inv%p for v in M[c]]
+        for i in range(n):
+            if i!=c and M[i][c]:
+                f=M[i][c];M[i]=[(a-f*b)%p for a,b in zip(M[i],M[c])]
+    return [r[n] for r in M]
+nxt=lambda h,c:sum(a*b for a,b in zip(c,h[::-1]))%p
+for it in range(100000):
+    c=solve([t[:n][::-1]+[t[n]] for t in rng.sample(T,n)])
+    if c and sum(nxt(t[:n],c)==t[n] for t in T)>len(T)//2: break
+bad=[]
+for t in T:
+    h=t[:n]
+    for _ in range(len(t)-n): h.append(nxt(h[-n:],c))
+    bad.append(sum(a!=b for a,b in zip(h,t)))
+print(it,set(bad))
+h=J['terminal_seed'][:]
+for _ in range(J['forecast_count']): h.append(nxt(h[-n:],c))
+open('a7_2.txt','w').write(','.join(map(str,c))+'|'+','.join(map(str,h[n:])))
+
+===== FILE: q7a.py (2401 bytes) =====
+import json,base64,io,wave,numpy as np
+J={x['name']:x for x in json.load(open('r7_1.data'))}
+C=J['terminal-card.json']['json']
+def wav(n):
+    w=wave.open(io.BytesIO(base64.b64decode(J[n]['base64'])));assert w.getnchannels()==1
+    return np.frombuffer(w.readframes(w.getnframes()),'<i2').astype(float),w.getframerate()
+tr,sr=wav('training.wav');rec,_=wav('recording.wav')
+print(sr,len(tr),len(rec),len(tr)/32)
+import zlib
+f=624/640;F=np.array(C['nominal_frequency_candidates']);t=np.arange(max(len(rec),len(tr)))
+E=np.exp(-2j*np.pi*np.outer(F/f,t)/sr)
+def pref(x): return np.concatenate([np.zeros((len(F),1)),np.cumsum(E[:,:len(x)]*x,axis=1)],axis=1)
+P=pref(rec);Q=pref(tr);en=np.concatenate([[0],np.cumsum(rec**2)])
+book={}
+for i,s in enumerate(C['training_symbols']):
+    a=np.abs(Q[:,(i+1)*624]-Q[:,i*624])**2;o=np.argsort(a)[::-1]
+    book[s]=tuple(sorted((int(F[o[0]]),int(F[o[1]]))))
+    if a[o[2]]>0.3*a[o[1]]: print('weak',s,a[o[:4]]/a[o[0]])
+assert len(set(book.values()))==32
+inv={v:k for k,v in book.items()}
+al=C['alphabet'];res=[]
+for d in C['actual_duration_delta_candidates']:
+    for name,(S,L) in {'plus':(624,624+d),'sym':(624-d//2,624-d//2+d),'symr':(624-(d+1)//2,624+d//2),'minus':(624-d,624)}.items():
+        for first in (0,1):
+            lens=[(S,L)[(i+first)%2] for i in range(77)];off=np.concatenate([[0],np.cumsum(lens)])
+            starts=np.arange(0,601);starts=starts[starts+off[-1]<=len(rec)]
+            if not len(starts): continue
+            sc=0
+            for i in range(77):
+                a,b=starts+off[i],starts+off[i+1]
+                pw=np.abs(P[:,b]-P[:,a])**2
+                top=np.sort(pw,axis=0)[-2:].sum(axis=0)
+                sc=sc+2*top/(lens[i]*(en[b]-en[a])+1e-9)
+            k=int(np.argmax(sc));res.append((sc[k]/77,d,name,first,int(starts[k]),S,L))
+res.sort(reverse=True)
+for r in res[:5]: print(r)
+for sc,d,name,first,st,S,L in res[:5]:
+    pos=st;out=''
+    for i in range(77):
+        n=(S,L)[(i+first)%2];a=np.abs(P[:,pos+n]-P[:,pos])**2;o=np.argsort(a)[::-1]
+        out+=inv.get(tuple(sorted((int(F[o[0]]),int(F[o[1]])))),'?');pos+=n
+    msg=out[6:70];crc=zlib.crc32(msg.encode());dig=''.join(al[(crc>>(5*k))&31] for k in range(6,-1,-1))
+    print(out[:6],msg,out[70:],dig)
+    if out[:6]==C['sync'] and out[70:]==dig:
+        open('a7_1.txt','w').write(msg+'|'+','.join(f'{book[s][0]}/{book[s][1]}' for s in al));print('OK');break
+
+===== FILE: q8.py (2447 bytes) =====
+import json,itertools,hashlib
+from collections import Counter
+def load(f):
+    j=json.load(open(f))[0]; return j.get('json',j)
+def search(names,ops,traces,step):
+    out=[]
+    for p in itertools.permutations(names):
+        m=dict(zip(ops,p))
+        for bef,ins,aft in traces:
+            r=list(bef)
+            for i in ins: step(m[i[0]],i[1:],r,False)
+            if r!=list(aft): break
+        else: out.append(m)
+    return out
+# puzzle 1
+J=load('r8_1.data');A=J['assembly']
+slot=[];mask=[]
+for k in range(4):
+    c=sorted(((Counter(l[j]^ph[k] for l,ph in A).most_common(1)[0][::-1]+(j,)) for j in range(4)),reverse=True)
+    print(k,c[:2],len(A));mask.append(c[0][1]);slot.append(c[0][2])
+assert sorted(slot)==[0,1,2,3]
+def dec(ph):
+    l=[0]*4
+    for k in range(4): l[slot[k]]=ph[k]^mask[k]
+    return l
+def s1(n,a,r,inv):
+    s=-1 if inv else 1
+    a_,b,c=a
+    if n=='XOR': r[a_]^=r[b]^r[c] if False else 0
+def s1(n,args,r,inv):
+    a,b,c=args;s=-1 if inv else 1
+    if n=='XOR': r[a]^=r[b]^r[c]
+    elif n=='ADD': r[a]=(r[a]+s*(r[b]-r[c]))&255
+    elif n=='ROL':
+        k=(s*(r[b]&7))%8;r[a]=((r[a]<<k)|(r[a]>>(8-k)))&255
+    else: r[a],r[b]=r[b],r[a]
+T=[(x,[dec(i) for i in ins],y) for x,ins,y in J['traces']]
+ops=sorted({i[0] for _,ins,_ in T for i in ins});prog=[dec(i) for i in J['program']]
+print(ops,len(prog))
+for m in search(['XOR','ADD','ROL','SWAP'],ops,T,s1):
+    r=list(J['terminal'])
+    for i in prog[::-1]: s1(m[i[0]],i[1:],r,True)
+    h=bytes(r).hex()
+    ok=[hashlib.sha256(x).hexdigest()==J['answer_sha256'] for x in (h.encode(),bytes(r))]
+    print(m,h,ok)
+    if any(ok): open('a8_1.txt','w').write(h)
+# puzzle 2
+J=load('r8_2.data');M=0xFFFF
+def s2(n,args,r,inv):
+    a,b=args;s=-1 if inv else 1
+    if n=='XOR': r[a]^=b
+    elif n=='ADD': r[a]=(r[a]+s*b)&M
+    elif n=='ROL':
+        k=(s*b)%16;r[a]=((r[a]<<k)|(r[a]>>(16-k)))&M
+    elif n=='SWAP': r[a],r[b]=r[b],r[a]
+    elif n=='MIX': r[a]=(r[a]+s*r[b])&M
+    elif n=='MUL':
+        k=2*b+1;r[a]=(r[a]*(pow(k,-1,65536) if inv else k))&M
+    else: r[a]^=r[b]&0xfff0
+T=J['probes'];ops=sorted({i[0] for _,ins,_ in T for i in ins});print(ops)
+for m in search(['XOR','ADD','ROL','SWAP','MIX','MUL','ANDXOR'],ops,T,s2):
+    r=list(J['terminal'])
+    for i in J['program'][::-1]: s2(m[i[0]],i[1:],r,True)
+    h=','.join(map(str,r))
+    ok=[hashlib.sha256(x).hexdigest()==J['answer_sha256'] for x in (h.encode(),)]
+    print(m,h,ok)
+    open('a8_2.txt','w').write(h)
+
+===== FILE: q9.py (507 bytes) =====
+import json,hashlib
+def load(f):
+    j=json.load(open(f))[0]; return j.get('json',j)
+def chk(J,s,n):
+    ok=hashlib.sha256(s.encode()).hexdigest()==J['answer_sha256'];print(ok,s);open(n,'w').write(s)
+J=load('r9_1.data');r=[int(v) for v in J['terminal']]
+for i,j,c in J['operations'][::-1]:
+    assert i!=j; r[i]-=c*r[j]**2
+chk(J,','.join(map(str,r)),'a9_1.txt')
+J=load('r9_2.data');p={a:b for x,a,b in J['probes']};inv={v:k for k,v in p.items()}
+chk(J,','.join(str(inv[t]) for t in J['target']),'a9_2.txt')
+
+===== FILE: q10.py (2821 bytes) =====
+import json,hashlib,zlib,random
+from collections import Counter
+def load(f): return {x['name']:x['json'] for x in json.load(open(f))}
+J=load('r10_1.data');C=J['compound-traces.json'];R=J['recording.json']
+S=C['states'];I=C['input_symbols'];T=C['traces']
+out={}
+for t in T: 
+    k=(t['start'],t['inputs'][0]); assert out.setdefault(k,t['outputs'][0])==t['outputs'][0]
+print(len(out))
+nxt={}
+for s in S:
+    for i in I:
+        sc=Counter()
+        for t in T:
+            if t['start']==s and t['inputs'][0]==i and len(t['inputs'])>1:
+                for u in S:
+                    if out[u,t['inputs'][1]]==t['outputs'][1]: sc[u]+=1
+        nxt[s,i]=sc.most_common(1)[0][0]
+def score(nx):
+    tot=0
+    for t in T:
+        s=t['start']
+        for i,o in zip(t['inputs'],t['outputs']):
+            tot+=out[s,i]==o;s=nx[s,i]
+        tot+=3*(s==t['end'])
+    return tot
+best=score(nxt);ch=True
+while ch:
+    ch=False
+    for k in nxt:
+        for u in S:
+            old=nxt[k]
+            if u==old: continue
+            nxt[k]=u;v=score(nxt)
+            if v>best: best=v;ch=True
+            else: nxt[k]=old
+bad=Counter()
+for t in T:
+    s=t['start']
+    for p,(i,o) in enumerate(zip(t['inputs'],t['outputs'])):
+        if out[s,i]!=o: bad[p]+=1
+        s=nxt[s,i]
+    if s!=t['end']: bad['end']+=1
+print('mismatch by position',bad)
+s=R['initial'];msg=''
+for o in R['encoded']:
+    i,=[i for i in I if out[s,i]==o];msg+=i;s=nxt[s,i]
+print(s==R['terminal'],zlib.crc32(msg.encode())==R['crc32'],msg)
+tab='\n'.join(f'{s},{i},{out[s,i]},{nxt[s,i]}' for s in S for i in I)
+open('a10_1.txt','w').write(msg+'|'+hashlib.sha256(tab.encode()).hexdigest())
+J=load('r10_2.data');K=J['known-experiments.json'];cap=J['capture.json']
+def enc_ch(bits,m,p):
+    h=0;o=[]
+    for b in bits:
+        x=(h<<1)|b;o.append((bin(x&m).count('1')&1)^p);h=x&15
+    return o
+masks=[];pols=[]
+for c in range(3):
+    sc=sorted(((sum(a==b for t in K['training'] for a,b in zip(enc_ch([int(v) for v in t['input']],m,p),[int(v) for v in t['output'][c::3]])),m,p) for m in range(1,32) for p in (0,1)),reverse=True)
+    print(sc[:2]);masks.append(sc[0][1]);pols.append(sc[0][2])
+e=[int(v) for v in cap['encoded']];n=len(e)//3
+paths={0:(0,[])}
+for k in range(n):
+    new={}
+    for h,(d,path) in paths.items():
+        for b in (0,1):
+            x=(h<<1)|b
+            d2=d+sum(((bin(x&masks[c]).count('1')&1)^pols[c])!=e[3*k+c] for c in range(3))
+            if x&15 not in new or d2<new[x&15][0]: new[x&15]=(d2,path+[b])
+    paths=new
+d,bits=paths[0];bits=bits[:-cap['tail_bits']]
+by=bytes(int(''.join(map(str,bits[i:i+8])),2) for i in range(0,len(bits),8))
+m=by[:-4];print(d,m,len(by)==cap['payload_bytes'],zlib.crc32(m)==int.from_bytes(by[-4:],'big'))
+open('a10_2.txt','w').write(m.decode()+'|'+','.join(map(str,masks))+'|'+''.join(map(str,pols)))
+
+===== FILE: q11.py (1736 bytes) =====
+import json,hashlib,itertools
+def load(f):
+    j=json.load(open(f))[0]; return j.get('json',j)
+def chk(J,s,n):
+    ok=any(hashlib.sha256(x.encode()).hexdigest()==J['answer_sha256'] for x in (s,));print(ok,s);open(n,'w').write(s)
+J=load('r11_1.data');p=J['p'];F={}
+L={}
+for c,b,a in J['probes']: L.setdefault(c,[]).append((b,a))
+for c,pr in L.items():
+    n=len(pr[0][0]);best=(0,)
+    for i in range(n):
+      for j in range(n):
+        if i==j: continue
+        good=[(b,a) for b,a in pr if all(a[k]==b[k] for k in range(n) if k!=i)]
+        for (b1,a1),(b2,a2) in itertools.combinations(good,2):
+            d=(b1[j]-b2[j])%p
+            if not d: continue
+            m=(a1[i]-b1[i]-a2[i]+b2[i])*pow(d,-1,p)%p;k=(a1[i]-b1[i]-m*b1[j])%p
+            s=sum(a[i]==(b[i]+m*b[j]+k)%p for b,a in good)
+            if s>best[0]: best=(s,i,j,m,k)
+    F[c]=best
+print({c:(v[0],len(L[c])) for c,v in F.items()})
+r=list(J['terminal'])
+for c in J['program'][::-1]:
+    _,i,j,a,b=F[c];r[i]=(r[i]-a*r[j]-b)%p
+chk(J,','.join(map(str,r)),'a11_1.txt')
+J=load('r11_2.data');p=J['p'];n=17
+rows=[]
+for x,y in J['probes']:
+    for t in range(n):
+        rows.append([y[(t-s)%n] for s in range(n)]+[x[t]])
+r=0
+for c in range(n):
+    k=next(i for i in range(r,len(rows)) if rows[i][c]%p)
+    rows[r],rows[k]=rows[k],rows[r];inv=pow(rows[r][c],-1,p);rows[r]=[v*inv%p for v in rows[r]]
+    for i in range(len(rows)):
+        if i!=r and rows[i][c]:
+            f=rows[i][c];rows[i]=[(a-f*b)%p for a,b in zip(rows[i],rows[r])]
+    r+=1
+assert not any(v[n] for v in rows[n:])
+h=[rows[i][n] for i in range(n)]
+out=[]
+for y in J['target']:
+    out+=[sum(h[s]*y[(t-s)%n] for s in range(n))%p for t in range(n)]
+chk(J,bytes(out).rstrip(b'\0').decode(),'a11_2.txt')
+
+===== FILE: q12.py (1611 bytes) =====
+import json,hashlib,itertools,sys,site
+def load(f):
+    j=json.load(open(f))[0]; return j.get('json',j)
+from ortools.sat.python import cp_model
+J=load('r12_1.data');m=cp_model.CpModel()
+W,H=J['width'],J['height']
+x=[m.NewIntVar(0,J['max_cell'],f'x{i}') for i in range(W*H)]
+for r in range(H): m.Add(sum(x[r*W:(r+1)*W])==J['row_totals'][r])
+for c in range(W): m.Add(sum(x[c::W])==J['column_totals'][c])
+ok=[]
+for M in J['measurements']:
+    b=m.NewBoolVar(M['id']);e=sum(k*v for k,v in zip(M['mask'],x))
+    m.Add(e==M['reading']).OnlyEnforceIf(b);m.Add(e!=M['reading']).OnlyEnforceIf(b.Not());ok.append(b)
+m.Add(sum(ok)==len(ok)-J['faults'])
+def solve():
+    s=cp_model.CpSolver();s.parameters.max_time_in_seconds=300
+    st=s.Solve(m)
+    if st not in (cp_model.OPTIMAL,cp_model.FEASIBLE): return None
+    return [s.Value(v) for v in x],[s.Value(b) for b in ok]
+g,o=solve()
+s=''.join(map(str,g))+'|'+','.join(sorted(M['id'] for M,v in zip(J['measurements'],o) if not v))
+print(s)
+diff=[]
+for i,v in enumerate(g):
+    b=m.NewBoolVar(f'd{i}');m.Add(x[i]!=v).OnlyEnforceIf(b);diff.append(b)
+m.AddBoolOr(diff);print('second solution',solve())
+open('a12_1.txt','w').write(s)
+J=load('r12_2.data');p=J['p'];L={}
+for c,a,b in J['probes']: L.setdefault(c,[]).append((a,b))
+F={}
+for c,pr in L.items():
+    (x1,y1),(x2,y2)=pr[:2];a=(y1-y2)*pow(x1-x2,-1,p)%p;k=(y1-a*x1)%p
+    assert all((a*u+k)%p==v for u,v in pr),c
+    F[c]=(a,k)
+v=J['terminal']
+for c in J['program'][::-1]:
+    a,k=F[c];v=(v-k)*pow(a,-1,p)%p
+print(hashlib.sha256(str(v).encode()).hexdigest()==J['answer_sha256'],v);open('a12_2.txt','w').write(str(v))
+
+===== FILE: q13.py (1213 bytes) =====
+import json,hashlib
+def load(f):
+    j=json.load(open(f))[0]; return j.get('json',j)
+J=load('r13_1.data')
+for hi in (True,False):
+    split=lambda v:(v>>4,v&15) if hi else (v&15,v>>4)
+    F={};G={};ok=True
+    for x,y in J['probes']:
+        L,R=split(x);L2,R2=split(y)
+        ok&=F.setdefault(R,L^L2)==L^L2; ok&=G.setdefault(L2,R^R2)==R^R2
+    if ok:
+        out=[]
+        for y in J['target']:
+            L2,R2=split(y);R=R2^G[L2];L=L2^F[R]
+            out.append(L*16+R if hi else R*16+L)
+        s=bytes(out).decode();print(hi,s,hashlib.sha256(s.encode()).hexdigest()==J['answer_sha256']);open('a13_1.txt','w').write(s)
+J=load('r13_2.data');E=J['edges'];C=J['costs'];n=len(C)
+adj=[set() for _ in range(n)]
+for a,b in E: adj[a].add(b);adj[b].add(a)
+mins=[min(c) for c in C];suf=[sum(mins[i:]) for i in range(n+1)]
+best=[10**9,None];col=[0]*n
+def dfs(i,cost):
+    if cost+suf[i]>=best[0]: return
+    if i==n: best[0]=cost;best[1]=col[:];return
+    for k in range(4):   # lexicographic order: first optimum found is smallest
+        if all(col[j]!=k for j in adj[i] if j<i):
+            col[i]=k;dfs(i+1,cost+C[i][k])
+dfs(0,0)
+s=f'{best[0]}|'+''.join(map(str,best[1]));print(s);open('a13_2.txt','w').write(s)
+
+===== FILE: q14.py (2534 bytes) =====
+import json,hashlib,zlib,random,numpy as np
+from collections import Counter
+from ortools.sat.python import cp_model
+def load(f): return {x['name']:x['json'] for x in json.load(open(f))}
+J=load('r14_1.data')['network.json'];n=J['nodes'] if isinstance(J['nodes'],int) else len(J['nodes'])
+L=J['label_calibration'];T=[(t['probe'],t['measured']) for t in J['probe_tests']];K=J['max_corrupt_per_channel'];print(K)
+# which side of a calibration pair is canonical is checked through the graph symmetry below
+perm=[max(range(n),key=lambda j:sum(b[i]==a[j] for a,b in L)) for i in range(n)]
+print(sorted(perm)==list(range(n)),[sum(b[i]==a[perm[i]] for a,b in L) for i in range(n)])
+adj={}
+for slot in range(n):
+    v=perm[slot]
+    m=cp_model.CpModel();a=[m.NewBoolVar(f'a{u}') for u in range(n)];m.Add(a[v]==0);good=[]
+    for t,(x,y) in enumerate(T):
+        b=m.NewBoolVar(f't{t}');m.Add(sum(x[u]*a[u] for u in range(n))==y[slot]).OnlyEnforceIf(b);good.append(b)
+    m.Add(sum(good)>=len(T)-K)
+    s=cp_model.CpSolver();s.parameters.max_time_in_seconds=120
+    assert s.Solve(m) in (cp_model.OPTIMAL,cp_model.FEASIBLE)
+    adj[v]={u for u in range(n) if s.Value(a[u])}
+    bad=sum(sum(x[u] for u in adj[v])!=y[slot] for x,y in T)
+    m.AddBoolOr([a[u].Not() if u in adj[v] else a[u] for u in range(n)])
+    assert s.Solve(m)==cp_model.INFEASIBLE,('not unique',v,bad)
+sym=all(u in adj[w] for u in range(n) for w in adj[u]);print('symmetric',sym)
+ed=sorted(f'V{u:02d}>V{w:02d}' for u in adj for w in adj[u] if u<w);print(len(ed))
+open('a14_1.txt','w').write(','.join(ed)+'|'+','.join(map(str,perm)))
+I=load('r14_2.data');C=I['impulse-calibration.json'];R=I['shuffled-ring.json']
+X=np.array([x[1:]+[1] for x,y in C['trials']]);Y=np.array([y-x[0] for x,y in C['trials']])
+rng=random.Random(1)
+while True:
+    s=rng.sample(range(len(Y)),9)
+    try: c=np.linalg.solve(X[s],Y[s])
+    except np.linalg.LinAlgError: continue
+    ci=np.rint(c).astype(int)
+    if np.abs(c-ci).max()<1e-6 and (X@ci==Y).sum()==len(Y)-C['faults']: break
+h=[1]+[int(v) for v in ci[:8]];bias=int(ci[8]);print(h,bias)
+sm=R['samples'];N=len(sm)
+for r in range(N):
+    for d in (r,):
+        ys=sm[d:]+sm[:d];x=R['history_oldest_first'][:]
+        for y in ys:
+            v=y-bias-sum(h[k]*x[-k] for k in range(1,9))
+            if not 0<=v<256: break
+            x.append(v)
+        else:
+            msg=bytes(x[8:])
+            if zlib.crc32(msg)==R['message_crc32']:
+                print(d,msg);open('a14_2.txt','w').write(msg.decode()+'|'+','.join(map(str,h+[bias])))
+
+===== FILE: q15.py (888 bytes) =====
+import json,hashlib
+def load(f):
+    j=json.load(open(f))[0]; return j.get('json',j)
+J=load('r15_1.data');A=J['states'];T=J['transition_cost'];E=J['emission_cost'];O=J['observations'];n=len(A)
+g=[[10**12]*n for _ in range(len(O)+1)]   # g[t][i]: best cost for obs t.. given previous state i
+g[len(O)][J['terminal']]=0
+for t in range(len(O)-1,-1,-1):
+    for i in range(n): g[t][i]=min(T[i][j]+E[j][O[t]]+g[t+1][j] for j in range(n))
+s=J['start'];path=''
+for t in range(len(O)):
+    s=min((T[s][j]+E[j][O[t]]+g[t+1][j],A[j],j) for j in range(n))[2];path+=A[s]
+out=f'{g[0][J["start"]]}|{path}';print(out);open('a15_1.txt','w').write(out)
+J=load('r15_2.data');D={}
+for s,i,o,ns in J['probes']: D[s,o]=(i,ns)
+assert len(D)==len(J['probes'])
+s=0;r=''
+for o in J['target']: i,s=D[s,o];r+=str(i)
+print(hashlib.sha256(r.encode()).hexdigest()==J['answer_sha256'],r);open('a15_2.txt','w').write(r)
+
+===== FILE: q16.py (2373 bytes) =====
+import json,hashlib,heapq,itertools
+def load(f):
+    j=json.load(open(f))[0]; return j.get('json',j)
+J=load('r16_1.data');G=J['rows'];lim=J['time_limit']
+cells={(r,c):ch for r,row in enumerate(G) for c,ch in enumerate(row)}
+keys=[p for p,v in cells.items() if v in 'abc'];doors=[p for p,v in cells.items() if v in 'ABC']
+print('keys',[cells[p] for p in keys],'doors',[cells[p] for p in doors],{d:sum(v==d for v in cells.values()) for d in '1234!%?SX'})
+start=next(p for p,v in cells.items() if v=='S')
+MV={'D':(1,0),'L':(0,-1),'R':(0,1),'U':(-1,0),'W':(0,0)}
+q=[(0,'',start,0,0,0)];seen=set()
+while q:
+    t,path,p,k,d,b=heapq.heappop(q)
+    if cells[p]=='X': print(t,len(path));open('a16_1.txt','w').write(f'{t}|{path}');print(path);break
+    key=(p,k,d,b,t%5)
+    if key in seen: continue
+    seen.add(key)
+    for m,(dr,dc) in MV.items():
+        np_=(p[0]+dr,p[1]+dc);v=cells[np_];nk,nd,nb=k,d,b
+        nt=t+(1 if m=='W' else 3 if v=='~' else 1)
+        if nt>lim: continue
+        if m!='W':
+            if v=='#': continue
+            if v=='!' and b!=15: continue
+            if v=='%' and b&5!=5: continue
+            if v=='?' and nt%5 not in (0,1): continue
+            if v in 'abc': nk|=1<<keys.index(np_)
+            if v in 'ABC':
+                i=doors.index(np_)
+                if not d>>i&1:
+                    have=sum(1 for n,q_ in enumerate(keys) if k>>n&1 and cells[q_]==v.lower())
+                    used=sum(1 for n,q_ in enumerate(doors) if d>>n&1 and cells[q_]==v)
+                    if have<=used: continue
+                    nd|=1<<i
+            if v in '1234': nb^=1<<(int(v)-1)
+            if v=='X' and not (k==(1<<len(keys))-1 and d==(1<<len(doors))-1 and b==15): continue
+        heapq.heappush(q,(nt,path+m,np_,nk,nd,nb))
+J=load('r16_2.data')
+ops=sorted({i[0] for _,ins,_ in J['probes'] for i in ins})
+def run(m,ins,r,inv=False):
+    for o,a,b,c in (ins[::-1] if inv else ins):
+        assert len({a,b,c})==3
+        if r[b]%m[o]<r[c]%m[o]: r[a]=(r[a]+(-r[b] if inv else r[b]))&255
+        else: r[a]^=r[c]
+    return r
+for p in itertools.permutations([3,5,7,11]):
+    m=dict(zip(ops,p))
+    if all(run(m,ins,list(x))==y for x,ins,y in J['probes']):
+        h=bytes(run(m,J['program'],list(J['terminal']),True)).hex()
+        ok=hashlib.sha256(h.encode()).hexdigest()==J['answer_sha256'];print(m,h,ok);open('a16_2.txt','w').write(h)
+

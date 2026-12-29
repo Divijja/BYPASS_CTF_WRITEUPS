@@ -1,0 +1,165 @@
+===== FILE: r1_1.spec (449 bytes) =====
+Weighted Syntax
+A fictional parser uses weighted binary rules `[parent,left,right,cost]` and leaf costs indexed `[nonterminal][observed terminal]`. Build a full binary parse spanning the terminal sequence in order, with specified root. A leaf is `A(0)` or equivalent, a branch `A(left,right)`. Minimize total rule and leaf cost, then choose lexicographically smallest serialized tree.
+
+Canonical answer: optimum cost, `|`, parse tree with no spaces.
+===== FILE: r1_2.spec (997 bytes) =====
+Ghost Instrument: Coupled Sensors
+Two fictional instruments share an affine integer model with eight input features and nine coefficients (intercept first, each in [-27,27]). A exports exact readings in canonical feature order, but more than half its rows come from a coherent alternate model. B stores an unknown permutation of the same feature order, and reports `floor((gain*model(x)+bias)/quantum)*quantum`. B also contains alternate-model rows. Three feature-calibration pairs and five gain-calibration readings are corrupted. The reported bad counts specify how many rows each genuine model must reject. Find the B permutation (at each B index, which zero-based canonical index it stores), the gain and bias, the genuine coefficients and all rejected A/B IDs. Never assume the majority model of A is genuine.
+
+Canonical answer: nine coefficients comma-separated, `|` the eight permutation indices comma-separated, `|gain,bias|` then all rejected IDs in ASCII ascending comma-separated order.
+===== FILE: r2_1.spec (583 bytes) =====
+Postfix Scriptorium
+A fictional postfix calculator uses unsigned eight-bit values and six operator tags forming an unknown bijection to ADD(a+b mod 256), SUB(a-b mod 256), MUL(a*b mod 256), XOR, ROL(a rotated left by b mod 8), and MIX((3a+5b) mod 256). Each operator pops the right operand, then the left operand, and pushes a result. Five complete calibration expression results were altered. Recover operator semantics from compound traces and evaluate each main expression as one ASCII byte.
+
+Canonical answer: decoded message, `|` tag:OPNAME pairs sorted by tag, comma-separated.
+===== FILE: r2_2.spec (550 bytes) =====
+Nonlinear Parity
+A fictional eight-bit permutation implements eight Boolean output functions, each of algebraic degree at most two. Samples give input and output byte integers, some containing one wrong output bit. The recorded message underwent the same permutation without errors. Infer each Boolean function in algebraic normal form, establish the full inverse permutation and recover ASCII plaintext. Bit zero is least significant.
+
+Canonical answer: message, `|`, permutation outputs for inputs 0 through 255 as concatenated lowercase hex bytes.
+===== FILE: r3_1.spec (569 bytes) =====
+Rational Refraction
+A fictional optical channel emits a rational function over the indicated prime: numerator divided by a monic denominator. Degrees are exact, and none of the given evaluation points is a denominator root. Twelve outputs were altered. Recover the rational function and the altered evaluation points. Denominator leading coefficient is normalized to 1.
+
+Canonical answer: numerator coefficients constant-first comma-separated, `|`, denominator coefficients likewise including monic 1, `|`, corrupted x values in numeric ascending comma-separated order.
+===== FILE: r3_2.spec (872 bytes) =====
+Textile Codec
+The textile codec applied a cyclic Burrows–Wheeler transform to each block but lost the primary row index. It then encoded the transformed bytes using move-to-front with an unknown initial permutation of printable ASCII, and runs as unsigned count,index bytes (zero counts invalid). Four witness observations exist per starting MTF index, at least three correct. Each anonymous file begins with big-endian plaintext CRC32:u32, uncompressed size:u16 and previous genuine block CRC low byte:u8. Remaining bytes are the run stream. Each authentic plaintext is two decimal chunk-index characters, a vertical bar, and 66 message characters. Detect damaged replicas, infer initial MTF table, recover primary rows through block CRCs and check parent tags and whole archive hash.
+
+Canonical answer: concatenated 16 message chunks, no header prefixes or separators.
+===== FILE: r4_1.spec (810 bytes) =====
+Sheared Codebook
+A Hamming(7,4) code places even-parity bits at positions 1,2,4 and nibble bits MSB-first at positions 3,5,6,7. A faulty serializer applies an unknown permutation and independent fixed polarity to the seven bits of every codeword. Each calibration sample is `[known_nibble,observed_seven_bits]`; zero or one additional bit may be erroneous. The main capture uses the same serializer, contains up to one further error per word, and is written plane-by-plane in the tagged plane order. Recover calibration from noisy training, restore the seven-bit words, correct and decode. Final four bytes are big-endian CRC32 of the earlier ASCII characters.
+
+Canonical answer: message, `|` seven zero-based canonical indices in exported bit order comma-separated, `|` seven polarity bits without separators.
+===== FILE: r4_2.spec (189 bytes) =====
+Feedback Alphabet
+All sequences restart with the same unknown IV. c[i]=m[i]+k[i mod period]+a*c[i-1] mod 251, period 5–10. One calibration cell is wrong.
+
+Canonical answer: ASCII message.
+===== FILE: r5_1.spec (196 bytes) =====
+Triangular Function
+Output bit i is input bit i XOR a constant XOR a linear function of lower bits XOR, for i≥2, the product of exactly two distinct lower bits.
+
+Canonical answer: ASCII message.
+===== FILE: r5_2.spec (1035 bytes) =====
+Packed Oracle
+The fictional reversible VM stores instructions as a three-byte record. Each output byte is one of the three logical fields, XORed with a fixed byte mask. Field order and masks are unknown; four assembler fixtures are damaged. The seven numeric opcodes map bijectively to XOR (r[a] xor immediate b), ADD (add immediate b mod 256), ROL (rotate left b mod 8), SWAP (exchange a,b), MIX (add r[b] to r[a] mod 256), MUL (multiply r[a] by odd immediate b OR 1 modulo 256), and XORMIX (r[a] xor r[b]). A separate export bus permutes register positions. Compound traces contain canonical initial state, raw packed instructions and exported terminal state. Infer both packings and semantics, then reverse the main packed binary program.
+
+Canonical answer: canonical initial registers lowercase hex, `|` three source-field indices in serialized order comma-separated, `|` three decimal masks comma-separated, `|` canonical register indices in export order, comma-separated, `|` sorted numeric `opcode:OPNAME` pairs comma-separated.
+===== FILE: r6_1.spec (1112 bytes) =====
+Clockwork Oracle: Scrambled Register Bus
+The fictional reversible VM has 20 byte registers. Its seven numeric opcodes are an unknown bijection to XOR (r[a] xor immediate b), ADD (add immediate b mod 256), ROL (rotate r[a] left by b mod 8), SWAP (exchange registers a,b), MIX (add r[b] to r[a] mod 256), MUL (multiply r[a] by odd immediate b OR 1 mod 256) and XORMIX (r[a] xor r[b]). Register-to-register operands are distinct. Instruction operands refer to canonical register indices. Every calibration trace contains a known canonical initial state, several consecutive instructions, and one terminal state exported through an unknown fixed permutation of register positions. There are no individual instruction traces. The main program's terminal state uses that same export permutation. Infer the bus mapping and numeric opcode semantics, then recover the original canonical initial state.
+
+Canonical answer: initial register bytes as lowercase hex, `|` the twenty zero-based canonical indices in export-slot order, comma-separated, `|` seven `numeric-opcode:OPNAME` pairs sorted numerically, comma-separated.
+===== FILE: r6_2.spec (610 bytes) =====
+Interaction Ghost
+A fictional instrument has an integer intercept, six integer affine coefficients and exactly one nonzero pairwise interaction between two distinct input features. All eight coefficients lie within the indicated symmetric bound. Fourteen output samples are false. Neither the feature pair nor the coefficients are known. Find the unique model and all false row IDs.
+
+Canonical answer: two zero-based feature indices ascending comma-separated, `|` the intercept, six linear coefficients in feature order and final interaction coefficient comma-separated, `|` bad IDs sorted and comma-separated.
+===== FILE: r7_1.spec (875 bytes) =====
+Spectrum Card
+A fictional dual-tone terminal uses an unknown one-to-one mapping between its 32 symbols and distinct pairs drawn from the stated nominal frequency candidates. All nominal frequencies are divided by a common sample-clock factor, which also stretches the nominal symbol duration. The training recording sends the known symbol order with identical durations and starts immediately. The main recording uses alternating calibrated short and long durations, with the difference chosen from the listed candidates. It begins with the stated sync, then 64 symbols and seven alphabet-indexed base-32 CRC digits (most significant first). Infer the empirically measured tone codebook and time calibration before decoding.
+
+Canonical answer: the 64-symbol message, `|`, all 32 tone pairs in supplied alphabet order as `low/high`, comma-separated, frequencies in nominal Hz.
+===== FILE: r7_2.spec (646 bytes) =====
+Frozen Recurrence
+Each independent experiment starts with eleven exact seed values, oldest first, then evolves according to one common linear recurrence modulo the stated prime. The recurrence multiplies prior values newest-first by eleven unknown coefficients. Exactly one of the seven post-seed recorded values per trace is altered in the observation log; it does not affect real recurrence evolution. Identify the recurrence and predict 32 subsequent samples for the new exact seed.
+
+Canonical answer: eleven recurrence coefficients, newest first and comma-separated, `|`, then the 32 forecast residues in chronological order, comma-separated.
+===== FILE: r8_1.spec (326 bytes) =====
+Physical Instruction Bus
+Physical four-byte instructions reorder logical opcode,a,b,c and XOR a fixed per-slot mask. Seven assembler rows have a false byte. Ops: a XOR= b XOR c; a+=b-c modulo 256; rotate a left by cell[b]&7; swap a,b. Numeric opcode mapping unknown.
+
+Canonical answer: initial sixteen registers lowercase hex.
+===== FILE: r8_2.spec (328 bytes) =====
+Halfword Machine
+Physical opcode map unknown. Logical operations XOR a with immediate b; ADD immediate; ROT left b; SWAP a,b; MIX add register b into a; MUL a by 2*b+1; ANDXOR a with (register b AND fff0). Arithmetic modulo 65536. Compound traces begin with given registers.
+
+Canonical answer: initial registers comma-separated.
+===== FILE: r9_1.spec (167 bytes) =====
+Integer Lifts
+Every i,j,c updates integer cell i by adding c times the square of cell j. Arithmetic is exact.
+
+Canonical answer: initial integer cells comma-separated.
+===== FILE: r9_2.spec (218 bytes) =====
+Adjacent Powers
+The permutation is a single cycle of 43 labels. Probe columns are input,p^k(input),p^(k+1)(input) for fixed unknown k. Targets are one-step images.
+
+Canonical answer: preimages in order comma-separated.
+===== FILE: r10_1.spec (842 bytes) =====
+State Echo
+An offline finite-state encoder emits one byte per input symbol and updates its hidden state. Its behavior is deterministic for each (state,input). There are no individual transition traces. The compound calibration includes repetitions where some second emitted bytes are wrong; all first emissions are trusted. Outputs for the four inputs are distinct within each state, and each state has a different output signature. Infer the complete Mealy transition table by comparing compound experiments and reconstruct the recorded input string. The final state and CRC are trusted.
+
+Canonical answer: the complete input stream, followed by `|` and lowercase SHA-256 of the transition table serialized as newline-separated `state,input,output,nextstate` records (state ascending, input alphabet order, decimal output, no final newline).
+===== FILE: r10_2.spec (818 bytes) =====
+Trellis Echo
+A fictional convolutional encoder starts each experiment with a zero history of four bits. At each input bit b, it forms five-bit `x=(history<<1)|b`, emits three bits, and retains `x & 15` as the next history. Each emitted channel is the XOR parity of x masked by an unknown nonzero five-bit mask, then XORed with a fixed polarity bit. Known-input calibration examples contain sparse output errors. The main bit stream was encoded by the same unknown masks and polarities, with further sparse errors and four zero tail bits to terminate in state zero. After maximum-likelihood decoding, the last four payload bytes are big-endian CRC32 of the preceding ASCII message.
+
+Canonical answer: message, `|`, three decimal masks in output channel order comma-separated, `|` three polarity bits without separators.
+===== FILE: r11_1.spec (232 bytes) =====
+Noncommuting Operations
+Each letter updates one unknown cell i by adding a*cell[j]+b modulo 65537; i≠j, a nonzero. Each label has independent i,j,a,b. Ten probes have a false cell.
+
+Canonical answer: initial cells comma-separated.
+===== FILE: r11_2.spec (186 bytes) =====
+Circular Multiplication
+One unknown invertible circular-convolution kernel over F257 acts on every 17-cell observation. Terminal zero bytes are padding.
+
+Canonical answer: ASCII message.
+===== FILE: r12_1.spec (457 bytes) =====
+Projection Calc
+A fictional detector grid uses integer cell values zero through three. Row and column totals are trusted. Each projection supplies a signed row-major mask and its dot-product reading. Seven readings were replaced. Reconstruct a grid satisfying the trusted totals and all but the specified number of projection equations. Identify the damaged projection IDs.
+
+Canonical answer: 36 row-major digits, `|`, damaged IDs ascending comma-separated.
+===== FILE: r12_2.spec (184 bytes) =====
+Serial Operators
+Every letter denotes an unknown affine bijection over F65537. The ordered operation sequence acted on an unknown initial cell.
+
+Canonical answer: decimal initial cell.
+===== FILE: r13_1.spec (178 bytes) =====
+Two Half-Rounds
+An eight-bit word is split into nibbles L,R. Two unlabeled 16-entry functions F,G implement L←L XOR F(R), then R←R XOR G(L).
+
+Canonical answer: ASCII message.
+===== FILE: r13_2.spec (385 bytes) =====
+Interference Spectrum
+Assign every fictional transmitter a channel 0 through 3. Transmitters joined by an interference edge must use different channels. Assignment costs are given per vertex and channel. Minimize total cost and then lexicographically smallest full channel vector in vertex order.
+
+Canonical answer: optimum cost, `|`, the 21 assigned channel digits without separators.
+===== FILE: r14_1.spec (554 bytes) =====
+Network Projection
+An unknown unweighted undirected network with no self-loops transmits the sum of input probe values at each vertex's adjacent vertices. The exported measurement bus permutes canonical vertex positions. Two complete label-calibration observations are damaged, and each output channel has sparse false probe measurements. Recover the entire edge list and export permutation.
+
+Canonical answer: edges as `Vxx>Vyy` with smaller ID first, sorted and comma-separated, `|` canonical zero-based indices in exported slot order, comma-separated.
+===== FILE: r14_2.spec (703 bytes) =====
+Resonance Kernel
+A fictional discrete filter adds an unknown constant bias to a nine-tap weighted sum. Calibration stimuli are listed from newest sample to oldest sample. Nine of the calibration readings were replaced. The newest coefficient equals one, and all coefficients and bias are bounded as specified. The capture is a circularly rotated recording of the successive causal outputs for ASCII message samples; the eight history samples precede the start of the message. Recover the kernel, bias and chronological rotation, then invert the filter and validate the ASCII message by its CRC.
+
+Canonical answer: the complete message, `|`, the nine newest-first coefficients plus bias, comma-separated.
+===== FILE: r15_1.spec (488 bytes) =====
+Latent Channel
+A monitoring decoder assigns one hidden state per observation. Transition i to j costs transition_cost[i][j]; assigning observed symbol o to state j costs emission_cost[j][o]. The predecessor before observation zero is start and the final hidden state must equal terminal. Minimize total cost, resolving ties by the lexicographically smallest full state path.
+
+Canonical answer: optimum decimal cost, `|`, full hidden-state label sequence using the supplied state alphabet.
+===== FILE: r15_2.spec (196 bytes) =====
+State Bus
+Each row lists state,input,output,next-state. Every state has a distinct input-to-output bijection. Target input began at state zero.
+
+Canonical answer: input symbols with no separators.
+===== FILE: r16_1.spec (1000 bytes) =====
+Locked Circuit: Clockwork Labyrinth
+Navigate from S to X, starting at time zero. # is impassable. The first entry into each a,b,c tile picks up its one consumable key; revisiting does not replenish it. The first entry into door A,B,C consumes the corresponding key and permanently opens that door. Switches 1,2,3,4 toggle their own bit on every entry. ! requires all four bits set, % requires bits 1 and 3 set, and ? may be entered only if arrival time modulo 5 is 0 or 1. Entering ~ terrain costs three time units; any other orthogonal move costs one. Wait W on the current tile costs one, does not toggle or collect anything, and is allowed even on a gate. X can be entered only with all keys picked up, all doors permanently open and all switch bits set. Start with no keys, no open doors and all bits off. Find the minimum-time valid route within the time limit. Break ties by lexicographic move string over D,L,R,U,W.
+
+Canonical answer: `time|movement-string`, using only D,L,R,U,W for movement.
+===== FILE: r16_2.spec (306 bytes) =====
+Predicate Machine
+Each physical opcode denotes one of modulus 3,5,7,11. For a,b,c distinct, if cell[b] mod m < cell[c] mod m then cell[a]+=cell[b] modulo 256, otherwise cell[a] XOR=cell[c]. The opcode-to-modulus map is unknown, all traces authentic.
+
+Canonical answer: initial register bytes lowercase hex.
+===== FILE: rec1.spec (997 bytes) =====
+Ghost Instrument: Coupled Sensors
+Two fictional instruments share an affine integer model with eight input features and nine coefficients (intercept first, each in [-27,27]). A exports exact readings in canonical feature order, but more than half its rows come from a coherent alternate model. B stores an unknown permutation of the same feature order, and reports `floor((gain*model(x)+bias)/quantum)*quantum`. B also contains alternate-model rows. Three feature-calibration pairs and five gain-calibration readings are corrupted. The reported bad counts specify how many rows each genuine model must reject. Find the B permutation (at each B index, which zero-based canonical index it stores), the gain and bias, the genuine coefficients and all rejected A/B IDs. Never assume the majority model of A is genuine.
+
+Canonical answer: nine coefficients comma-separated, `|` the eight permutation indices comma-separated, `|gain,bias|` then all rejected IDs in ASCII ascending comma-separated order.

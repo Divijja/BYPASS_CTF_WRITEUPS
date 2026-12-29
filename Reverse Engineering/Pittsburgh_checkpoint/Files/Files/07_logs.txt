@@ -1,0 +1,208 @@
+===== FILE: rec4.log (2493 bytes) =====
+===== 4 1 SPEC 810
+Sheared Codebook
+A Hamming(7,4) code places even-parity bits at positions 1,2,4 and nibble bits MSB-first at positions 3,5,6,7. A faulty serializer applies an unknown permutation and independent fixed polarity to the seven bits of every codeword. Each calibration sample is `[known_nibble,observed_seven_bits]`; zero or one additional bit may be erroneous. The main capture uses the same serializer, contains up to one further error per word, and is written plane-by-plane in the tagged plane order. Recover calibration from noisy training, restore the seven-bit words, correct and decode. Final four bytes are big-endian CRC32 of the earlier ASCII characters.
+
+Canonical answer: message, `|` seven zero-based canonical indices in exported bit order comma-separated, `|` seven polarity bits without separators.
+===== 4 1 DATA 6761
+[{"name":"capture.json","json":{"planes":["XWHT79D","4VSFN79","CPZPCAC","AEM76QV","V5BWSYY","EC6M42M","N2Y28JW"],"bits":"100000000000000000010000010001010000010100010000000111110100010101011100100000000001001000001000010011000001011001000100000001011101000110000100010001000010001000000000010001100000000000100000010000000001010000010100000001010000010011010000100110101011110000101001111011001010111011101110111011111010101000100010001000111100011111101101011000001101101001111010100110100110101010011001101110111101000111101111010111111010111110111111001011100011010010111010101110101110101011001011101010100100001011111011110101111100111100100110111000010110110101011011101111101100101011101110000
+===== 4 2 SPEC 189
+Feedback Alphabet
+All sequences restart with the same unknown IV. c[i]=m[i]+k[i mod period]+a*c[i-1] mod 251, period 5�10. One calibration cell is wrong.
+
+Canonical answer: ASCII message.
+===== 4 2 DATA 4406
+[{"name":"observations.json","json":{"probes":[[[174,24,173,4,233,208,185,212,92,96,38,93,44,171,68,106,150,207,150,75,46,69,129,40,150,50,69,227,79,15,212,66,6,33,70,112,86,43,102,0,99,65,56,17,219,106,228,19,158,123,125,87,115,115,206,177,167,115,210,23,221,9,61,27],[122,101,164,44,31,178,149,52,39,34,119,183,243,162,165,193,174,121,196,116,240,167,186,16,30,70,109,192,56,156,146,16,18,239,248,241,250,112,108,169,250,37,170,91,242,47,167,106,1,35,26,167,172,186,44,102,205,74,163,173,201,34,166,161]],[[127,96,26,106,98,104,169,79,49,30,50,33,74,116,21,229,20,42,247,38,163,206,27,241,55,80,24,67,32,105,75,142,113,59,79,185,29,215,199,94,136,217,23,185,144,246,172,86,191,97,173,116,116,161,26
+
+===== FILE: rec5.log (2729 bytes) =====
+===== 5 1 SPEC 196
+Triangular Function
+Output bit i is input bit i XOR a constant XOR a linear function of lower bits XOR, for i≥2, the product of exactly two distinct lower bits.
+
+Canonical answer: ASCII message.
+===== 5 1 DATA 7008
+[{"name":"observations.json","json":{"width":24,"probes":[[119782,1015366],[15615107,3800871],[505190,11380422],[10651823,5315715],[11626643,12368631],[14759621,13314953],[6065791,3529683],[13970081,11716461],[12228231,8746475],[15945113,8994005],[846584,9708492],[4464509,645361],[11496724,10940992],[14868997,15013705],[11819398,2373990],[14549874,10661370],[5974104,11583788],[16453637,12913993],[16216049,1630205],[10433514,10135842],[8700344,1311116],[11528237,1235489],[6360464,14139492],[13141444,272912],[1101820,6008936],[3587812,3584368],[12342214,5706790],[9038661,1995273],[9681580,6838712],[16448463,4571555],[6893604,7397040],[7508654,12522894],[12860573,14360401],[15535061,7110937],[4
+===== 5 2 SPEC 1035
+Packed Oracle
+The fictional reversible VM stores instructions as a three-byte record. Each output byte is one of the three logical fields, XORed with a fixed byte mask. Field order and masks are unknown; four assembler fixtures are damaged. The seven numeric opcodes map bijectively to XOR (r[a] xor immediate b), ADD (add immediate b mod 256), ROL (rotate left b mod 8), SWAP (exchange a,b), MIX (add r[b] to r[a] mod 256), MUL (multiply r[a] by odd immediate b OR 1 modulo 256), and XORMIX (r[a] xor r[b]). A separate export bus permutes register positions. Compound traces contain canonical initial state, raw packed instructions and exported terminal state. Infer both packings and semantics, then reverse the main packed binary program.
+
+Canonical answer: canonical initial registers lowercase hex, `|` three source-field indices in serialized order comma-separated, `|` three decimal masks comma-separated, `|` canonical register indices in export order, comma-separated, `|` sorted numeric `opcode:OPNAME` pairs comma-separated.
+===== 5 2 DATA 28032
+[{"name":"assembler-fixtures.json","json":{"fixtures":[{"logical":[99,2,158],"packed":"189696"},{"logical":[138,14,21],"packed":"937f9a"},{"logical":[133,13,155],"packed":"1d7099"},{"logical":[145,8,112],"packed":"1f618e"},{"logical":[145,6,158],"packed":"186492"},{"logical":[99,2,209],"packed":"579696"},{"logical":[145,6,99],"packed":"e56492"},{"logical":[195,5,128],"packed":"063691"},{"logical":[133,3,202],"packed":"172ff8"},{"logical":[145,8,163],"packed":"25649c"},{"logical":[195,6,11],"packed":"8d3692"},{"logical":[145,2,111],"packed":"e96496"},{"logical":[145,15,32],"packed":"a6649b"},{"logical":[30,0,32],"packed":"a6eb94"},{"logical":[99,8,22],"packed":"f72ff8"},{"logical":[30,4,51],"
+
+===== FILE: rec6.log (3220 bytes) =====
+===== 6 1 SPEC 1112
+Clockwork Oracle: Scrambled Register Bus
+The fictional reversible VM has 20 byte registers. Its seven numeric opcodes are an unknown bijection to XOR (r[a] xor immediate b), ADD (add immediate b mod 256), ROL (rotate r[a] left by b mod 8), SWAP (exchange registers a,b), MIX (add r[b] to r[a] mod 256), MUL (multiply r[a] by odd immediate b OR 1 mod 256) and XORMIX (r[a] xor r[b]). Register-to-register operands are distinct. Instruction operands refer to canonical register indices. Every calibration trace contains a known canonical initial state, several consecutive instructions, and one terminal state exported through an unknown fixed permutation of register positions. There are no individual instruction traces. The main program's terminal state uses that same export permutation. Infer the bus mapping and numeric opcode semantics, then recover the original canonical initial state.
+
+Canonical answer: initial register bytes as lowercase hex, `|` the twenty zero-based canonical indices in export-slot order, comma-separated, `|` seven `numeric-opcode:OPNAME` pairs sorted numerically, comma-separated.
+===== 6 1 DATA 49182
+[{"name":"calibration.json","json":{"compound_traces":[{"before":"892a5c20d8f764a05f6f940be9d5e20a7921079c","instructions":[[239,6,8],[130,0,6],[177,1,0],[136,5,14]],"exported_after":"d58f215cd8e2a0205f2a6f15796c070be9940a9c"},{"before":"64d7f555437c19513bacc4079bb734070d25729a","instructions":[[130,10,4],[205,8,9]],"exported_after":"b7d725f5433451557664ac7c0d1972079bc0079a"},{"before":"eb4db3ab6039f79d43c6828322e734dba1adf0d8","instructions":[[136,11,13],[205,11,2],[50,9,18],[130,17,7]],"exported_after":"e74daab360349dab43ebb639a1f7f0912282dbd8"},{"before":"3ddd3abe88f90c90596f9b264601825ea0e6724a","instructions":[[177,0,12],[50,12,13],[177,8,0]],"exported_after":"01dde63a888290be46596ff9a0
+===== 6 2 SPEC 610
+Interaction Ghost
+A fictional instrument has an integer intercept, six integer affine coefficients and exactly one nonzero pairwise interaction between two distinct input features. All eight coefficients lie within the indicated symmetric bound. Fourteen output samples are false. Neither the feature pair nor the coefficients are known. Find the unique model and all false row IDs.
+
+Canonical answer: two zero-based feature indices ascending comma-separated, `|` the intercept, six linear coefficients in feature order and final interaction coefficient comma-separated, `|` bad IDs sorted and comma-separated.
+===== 6 2 DATA 2602
+[{"name":"samples.json","json":{"features":6,"bound":15,"corrupt_rows":14,"rows":[{"id":"I00","features":[-1,-3,-6,13,6,-14],"output":333},{"id":"I01","features":[14,0,-6,5,-10,3],"output":153},{"id":"I02","features":[-13,-13,3,-9,6,10],"output":-285},{"id":"I03","features":[-9,15,1,-11,2,6],"output":-508},{"id":"I04","features":[-10,9,15,-16,-2,-5],"output":165},{"id":"I05","features":[-6,-11,11,-13,-2,-9],"output":-992},{"id":"I06","features":[-11,12,-2,16,16,-12],"output":1035},{"id":"I07","features":[5,8,-11,13,-12,14],"output":-604},{"id":"I08","features":[11,-8,-5,-3,15,11],"output":-420},{"id":"I09","features":[6,-10,-10,-9,-4,-7],"output":-473},{"id":"I10","features":[10,7,-13,6,-10,
+
+===== FILE: rec7.log (3019 bytes) =====
+===== 7 1 SPEC 875
+Spectrum Card
+A fictional dual-tone terminal uses an unknown one-to-one mapping between its 32 symbols and distinct pairs drawn from the stated nominal frequency candidates. All nominal frequencies are divided by a common sample-clock factor, which also stretches the nominal symbol duration. The training recording sends the known symbol order with identical durations and starts immediately. The main recording uses alternating calibrated short and long durations, with the difference chosen from the listed candidates. It begins with the stated sync, then 64 symbols and seven alphabet-indexed base-32 CRC digits (most significant first). Infer the empirically measured tone codebook and time calibration before decoding.
+
+Canonical answer: the 64-symbol message, `|`, all 32 tone pairs in supplied alphabet order as `low/high`, comma-separated, frequencies in nominal Hz.
+===== 7 1 DATA 191757
+[{"name":"recording.wav","base64":"UklGRhaUAQBXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YfKTAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACr6IgfpEIwHdgAt/X79s/jW8z/yYAfpDyQMhP4X+qT+/fw59Wj4gQKrEbMMT/5b8zf4fwGq/1P78Pw6Dn0OqP/K81fxl
+===== 7 2 SPEC 646
+Frozen Recurrence
+Each independent experiment starts with eleven exact seed values, oldest first, then evolves according to one common linear recurrence modulo the stated prime. The recurrence multiplies prior values newest-first by eleven unknown coefficients. Exactly one of the seven post-seed recorded values per trace is altered in the observation log; it does not affect real recurrence evolution. Identify the recurrence and predict 32 subsequent samples for the new exact seed.
+
+Canonical answer: eleven recurrence coefficients, newest first and comma-separated, `|`, then the 32 forecast residues in chronological order, comma-separated.
+===== 7 2 DATA 7644
+[{"name":"recurrence.json","json":{"modulus":65537,"order":11,"traces":[[12830,57933,8940,4092,53933,63230,37537,39272,60822,2301,33748,39980,52271,55289,1172,46818,27111,4364],[41441,4271,24363,15870,62637,56400,37699,50927,31676,1642,43228,41407,29601,33270,25442,43944,18937,9433],[5432,3266,58805,14815,43536,5853,55943,42696,754,28791,47599,21646,17021,26821,11846,30492,56007,57795],[53582,31151,7294,51833,14028,37427,20357,22307,30713,55563,10413,11524,42825,45228,801,3247,60997,45544],[841,16653,21414,64320,59436,6835,58211,46711,12032,16606,19869,4027,40953,1457,26551,43150,19040,57674],[9186,5857,16168,20120,29950,13007,37904,19342,25695,24449,34934,23589,19032,8464,62951,28731,9840,9
+
+===== FILE: rec8.log (2152 bytes) =====
+===== 8 1 SPEC 326
+Physical Instruction Bus
+Physical four-byte instructions reorder logical opcode,a,b,c and XOR a fixed per-slot mask. Seven assembler rows have a false byte. Ops: a XOR= b XOR c; a+=b-c modulo 256; rotate a left by cell[b]&7; swap a,b. Numeric opcode mapping unknown.
+
+Canonical answer: initial sixteen registers lowercase hex.
+===== 8 1 DATA 36775
+[{"name":"observations.json","json":{"assembly":[[[147,8,10,2],[200,94,0,27]],[[151,10,9,6],[204,90,2,24]],[[147,6,3,0],[202,94,14,19]],[[147,2,13,1],[203,94,10,28]],[[114,10,4,13],[199,191,2,21]],[[151,1,6,3],[201,90,9,23]],[[151,9,8,12],[198,90,1,25]],[[151,6,9,3],[201,90,14,24]],[[147,12,3,1],[203,94,4,18]],[[151,3,4,9],[195,90,11,20]],[[147,3,5,10],[192,94,11,20]],[[114,5,9,3],[201,191,13,24]],[[147,11,13,6],[204,94,3,28]],[[151,8,0,4],[206,91,0,17]],[[147,11,14,10],[192,94,3,31]],[[151,6,9,8],[194,90,14,24]],[[114,5,3,13],[199,191,13,18]],[[147,12,6,1],[203,94,4,23]],[[67,0,7,1],[203,142,8,22]],[[67,9,5,6],[204,142,1,20]],[[147,11,8,5],[207,94,3,25]],[[147,9,10,1],[202,94,1,27]],[[147,1
+===== 8 2 SPEC 328
+Halfword Machine
+Physical opcode map unknown. Logical operations XOR a with immediate b; ADD immediate; ROT left b; SWAP a,b; MIX add register b into a; MUL a by 2*b+1; ANDXOR a with (register b AND fff0). Arithmetic modulo 65536. Compound traces begin with given registers.
+
+Canonical answer: initial registers comma-separated.
+===== 8 2 DATA 35498
+[{"name":"observations.json","json":{"probes":[[[22442,56248,65257,44438,18331,2257,29609,57087,20958,3640,22092,57613],[[49,9,3],[91,5,7],[115,7,8],[91,1,2],[210,0,1]],[9560,22442,65257,44438,18331,54817,29609,65502,20958,3643,22092,57613]],[[26300,13294,38749,22098,49642,47788,5257,21739,59321,14356,1280,51152],[[40,1,11],[176,4,8],[91,2,7],[115,5,11],[176,7,5]],[26300,13285,50109,22098,57482,26069,5257,42521,59321,14356,1280,51152]],[[27658,61464,39398,35883,53334,38508,10500,45412,65261,14217,26974,25416],[[91,7,2],[176,3,1],[18,7,3],[91,7,1],[49,0,7]],[27665,61464,39398,42113,53334,38508,10500,15637,65261,14217,26974,25416]],[[3305,24640,51117,45310,55941,36301,32817,26810,20778,21692,1
+
+===== FILE: rec9.log (1562 bytes) =====
+===== 9 1 SPEC 167
+Integer Lifts
+Every i,j,c updates integer cell i by adding c times the square of cell j. Arithmetic is exact.
+
+Canonical answer: initial integer cells comma-separated.
+===== 9 1 DATA 434
+[{"name":"observations.json","json":{"operations":[[5,0,-1],[4,2,-2],[6,0,-3],[3,2,3],[4,0,2],[6,4,-2],[2,0,-1],[7,5,-3],[5,7,1],[5,7,2],[3,1,-1],[7,6,-1],[2,7,-3],[6,5,-1],[3,0,-2],[4,7,-3]],"terminal":["25","-15","-196152099260746279490303767","-1384","-196152099260746279490301956","4199389790072","-17634874608960956232608780","-8086039394346"],"answer_sha256":"c86a04be8cbe335772e5dca9e3a9be2e37fca34eee44d3b087ec4c5c2e16b1ea"}}]
+===== 9 2 SPEC 218
+Adjacent Powers
+The permutation is a single cycle of 43 labels. Probe columns are input,p^k(input),p^(k+1)(input) for fixed unknown k. Targets are one-step images.
+
+Canonical answer: preimages in order comma-separated.
+===== 9 2 DATA 649
+[{"name":"observations.json","json":{"probes":[[0,18,13],[1,32,41],[2,24,18],[3,39,33],[4,33,7],[5,15,28],[6,25,17],[7,35,16],[8,41,40],[9,16,34],[10,9,23],[11,23,26],[12,8,38],[13,4,31],[14,26,37],[15,10,11],[16,6,27],[17,5,22],[18,3,4],[19,13,20],[20,31,10],[21,22,24],[22,28,30],[23,34,36],[24,30,3],[25,29,5],[26,36,1],[27,17,21],[28,11,14],[29,20,15],[30,14,39],[31,7,9],[32,2,0],[33,12,35],[34,27,42],[35,38,6],[36,42,32],[37,1,8],[38,40,25],[39,37,12],[40,19,29],[41,0,19],[42,21,2]],"target":[32,12,23,33,12,17,14,22,25,41,15,7,1,26,35,9,6,24,0,4,1,22,35],"answer_sha256":"ae13e2896172d2784d6863ba735c2759bb066b58651165801418f8a7da499795"}}]
+
+===== FILE: rec10.log (3161 bytes) =====
+===== 10 1 SPEC 842
+State Echo
+An offline finite-state encoder emits one byte per input symbol and updates its hidden state. Its behavior is deterministic for each (state,input). There are no individual transition traces. The compound calibration includes repetitions where some second emitted bytes are wrong; all first emissions are trusted. Outputs for the four inputs are distinct within each state, and each state has a different output signature. Infer the complete Mealy transition table by comparing compound experiments and reconstruct the recorded input string. The final state and CRC are trusted.
+
+Canonical answer: the complete input stream, followed by `|` and lowercase SHA-256 of the transition table serialized as newline-separated `state,input,output,nextstate` records (state ascending, input alphabet order, decimal output, no final newline).
+===== 10 1 DATA 50588
+[{"name":"compound-traces.json","json":{"states":["Q00","Q01","Q02","Q03","Q04","Q05","Q06","Q07","Q08","Q09","Q10"],"input_symbols":"ABCD","traces":[{"start":"Q00","inputs":"ACDBA","outputs":[236,126,101,212,199],"end":"Q06"},{"start":"Q06","inputs":"CAB","outputs":[179,30,238],"end":"Q10"},{"start":"Q05","inputs":"ADACD","outputs":[199,50,218,12,101],"end":"Q06"},{"start":"Q08","inputs":"ADA","outputs":[125,125,30],"end":"Q09"},{"start":"Q10","inputs":"CBB","outputs":[56,237,65],"end":"Q10"},{"start":"Q08","inputs":"ACA","outputs":[125,56,125],"end":"Q10"},{"start":"Q02","inputs":"ACB","outputs":[54,218,106],"end":"Q00"},{"start":"Q06","inputs":"DDA","outputs":[50,214,236],"end":"Q09"},{"s
+===== 10 2 SPEC 818
+Trellis Echo
+A fictional convolutional encoder starts each experiment with a zero history of four bits. At each input bit b, it forms five-bit `x=(history<<1)|b`, emits three bits, and retains `x & 15` as the next history. Each emitted channel is the XOR parity of x masked by an unknown nonzero five-bit mask, then XORed with a fixed polarity bit. Known-input calibration examples contain sparse output errors. The main bit stream was encoded by the same unknown masks and polarities, with further sparse errors and four zero tail bits to terminate in state zero. After maximum-likelihood decoding, the last four payload bytes are big-endian CRC32 of the preceding ASCII message.
+
+Canonical answer: message, `|`, three decimal masks in output channel order comma-separated, `|` three polarity bits without separators.
+===== 10 2 DATA 9455
+[{"name":"capture.json","json":{"encoded":"000000111011010010000001011000100001111110111001011111111011000010000001011000100110011000011010101100000011010010000100111110111110000101101100111000111011010010000001011111101011010101011011110100011110100011110011111111100001111010111001011111111011010010000110111110111001011111111100100011000011010101011100010010000001011111000111100001111111111001100011110100011110011111111011010010000110000101001100111111100001111001011111000111100110011111111100110110011110100011110011111000111011010010111010001010011100110010111010001101000110111001011000100001111001100011001010101010000110111110000010001101000001011000011010101100100011010010111010001101000
+
+===== FILE: rec11.log (1918 bytes) =====
+===== 11 1 SPEC 232
+Noncommuting Operations
+Each letter updates one unknown cell i by adding a*cell[j]+b modulo 65537; i≠j, a nonzero. Each label has independent i,j,a,b. Ten probes have a false cell.
+
+Canonical answer: initial cells comma-separated.
+===== 11 1 DATA 9597
+[{"name":"observations.json","json":{"p":65537,"probes":[["C",[31201,38383,3071,39573,58758],[31201,38383,29914,39573,58758]],["L",[13046,28880,40842,42213,30433],[56826,28880,40842,42213,30433]],["J",[18608,3328,24211,32988,49811],[27973,3328,24211,32988,49811]],["K",[47244,54673,60050,62519,25425],[49554,54673,60050,62519,25425]],["M",[42667,52441,28309,33150,30938],[42667,52441,41133,33150,30938]],["J",[51566,43050,30187,47606,25482],[1721,43050,30187,47606,25482]],["K",[64698,58734,1946,6930,47372],[11705,58734,1946,6930,47372]],["B",[64682,19179,1935,5274,62867],[19710,19179,1935,5274,62867]],["C",[62620,18167,6735,12405,19586],[62620,18167,30591,12405,19586]],["G",[8189,38744,64872,116
+===== 11 2 SPEC 186
+Circular Multiplication
+One unknown invertible circular-convolution kernel over F257 acts on every 17-cell observation. Terminal zero bytes are padding.
+
+Canonical answer: ASCII message.
+===== 11 2 DATA 3467
+[{"name":"observations.json","json":{"p":257,"probes":[[[223,175,222,220,80,181,115,241,97,176,224,148,139,44,240,225,86],[49,217,231,80,92,220,100,187,199,12,13,195,85,121,221,155,61]],[[253,234,39,144,58,217,193,227,73,19,20,17,4,221,121,100,232],[247,124,189,49,217,51,109,167,207,144,237,69,168,98,174,100,110]],[[70,236,15,170,61,66,27,122,256,77,238,175,111,21,205,123,206],[26,64,72,127,121,185,17,235,245,186,210,60,111,31,98,112,159]],[[157,216,172,29,133,53,4,227,150,68,55,185,98,220,252,126,38],[255,163,7,47,236,106,219,68,81,155,142,227,123,242,82,125,176]],[[45,86,200,195,242,141,205,59,222,226,73,156,159,192,136,218,79],[226,196,99,219,224,223,244,49,53,44,40,219,18,147,225,143,96]
+
+===== FILE: rec12.log (2141 bytes) =====
+===== 12 1 SPEC 457
+Projection Calc
+A fictional detector grid uses integer cell values zero through three. Row and column totals are trusted. Each projection supplies a signed row-major mask and its dot-product reading. Seven readings were replaced. Reconstruct a grid satisfying the trusted totals and all but the specified number of projection equations. Identify the damaged projection IDs.
+
+Canonical answer: 36 row-major digits, `|`, damaged IDs ascending comma-separated.
+===== 12 1 DATA 7085
+[{"name":"projection.json","json":{"width":6,"height":6,"max_cell":3,"row_totals":[8,9,8,12,8,9],"column_totals":[2,13,13,9,11,6],"measurements":[{"id":"H00","mask":[0,0,-1,-1,0,-1,0,1,0,0,-1,1,0,0,-1,0,1,-1,-1,0,1,1,0,1,0,0,-1,-1,-1,1,0,1,0,0,0,0],"reading":-1},{"id":"H01","mask":[0,0,-1,0,1,1,1,-1,-1,0,0,1,1,0,0,0,-1,0,-1,0,-1,0,0,1,0,0,0,0,0,0,-1,0,1,1,-1,0],"reading":2},{"id":"H02","mask":[-1,-1,1,1,0,0,0,-1,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,1,1,1,1,-1,0,1,0,0,0,0,1,1],"reading":12},{"id":"H03","mask":[0,1,1,0,1,0,1,-1,0,1,0,0,0,0,0,-1,0,1,0,-1,1,-1,0,0,0,0,0,0,-1,0,1,0,0,0,-1,0],"reading":2},{"id":"H04","mask":[0,0,1,0,0,-1,0,-1,-1,1,0,1,1,1,1,0,1,0,0,1,0,0,0,0,0,0,-1,0,-1,0,0,0,-1,1,1,1],"
+===== 12 2 SPEC 184
+Serial Operators
+Every letter denotes an unknown affine bijection over F65537. The ordered operation sequence acted on an unknown initial cell.
+
+Canonical answer: decimal initial cell.
+===== 12 2 DATA 1119
+[{"name":"observations.json","json":{"p":65537,"probes":[["G",24214,53574],["D",31381,46835],["F",52083,62899],["E",37808,56871],["D",63591,16159],["B",41925,45687],["B",35046,44956],["E",45666,32255],["F",30633,20309],["E",65073,55446],["C",39270,62801],["C",64259,57555],["C",7813,1615],["B",2447,12377],["E",27751,537],["F",60979,41393],["C",37541,60363],["A",8894,54761],["C",21591,39654],["E",13564,3562],["F",7554,38280],["G",41837,48619],["F",29305,31299],["E",16581,60949],["F",54461,37495],["C",52743,58677],["F",47754,38813],["G",30930,26710],["A",9871,36821],["D",54056,63207],["G",24193,53658],["A",15996,49791],["G",47273,26875],["C",29370,9269],["D",55216,4765],["D",56307,65393],["D",6
+
+===== FILE: rec13.log (2062 bytes) =====
+===== 13 1 SPEC 178
+Two Half-Rounds
+An eight-bit word is split into nibbles L,R. Two unlabeled 16-entry functions F,G implement L←L XOR F(R), then R←R XOR G(L).
+
+Canonical answer: ASCII message.
+===== 13 1 DATA 1187
+[{"name":"observations.json","json":{"probes":[[119,212],[255,126],[41,120],[198,8],[7,160],[13,204],[180,40],[59,248],[120,95],[46,144],[220,32],[157,90],[84,197],[66,165],[99,157],[52,163],[9,94],[107,172],[14,180],[239,100],[26,203],[167,9],[131,114],[22,213],[48,237],[226,12],[100,247],[105,54],[31,145],[191,48],[60,205],[201,151],[115,142],[227,22],[55,153],[6,199],[252,2],[151,56],[222,101],[248,219],[132,17],[197,136],[77,128],[164,59],[206,127],[54,245],[142,49],[210,61],[145,67],[42,249],[29,222],[147,104],[33,242],[30,169],[32,243],[138,93],[172,91],[76,182],[247,80],[75,134],[136,175],[176,107],[168,133],[82,184],[213,155],[190,0],[43,230],[194,46],[175,35],[108,146],[102,161],[21
+===== 13 2 SPEC 385
+Interference Spectrum
+Assign every fictional transmitter a channel 0 through 3. Transmitters joined by an interference edge must use different channels. Assignment costs are given per vertex and channel. Minimize total cost and then lexicographically smallest full channel vector in vertex order.
+
+Canonical answer: optimum cost, `|`, the 21 assigned channel digits without separators.
+===== 13 2 DATA 939
+[{"name":"spectrum-graph.json","json":{"edges":[[0,2],[0,3],[0,4],[0,6],[0,7],[0,8],[0,9],[0,11],[0,13],[0,14],[0,19],[1,8],[1,12],[1,14],[2,4],[2,7],[2,11],[2,12],[2,13],[2,15],[2,16],[2,17],[2,18],[2,19],[3,6],[3,10],[3,11],[3,14],[3,15],[3,16],[3,20],[4,9],[4,10],[4,13],[4,14],[4,15],[4,18],[5,8],[5,10],[5,13],[5,16],[5,18],[6,8],[6,10],[6,12],[6,13],[6,14],[6,15],[7,10],[7,14],[7,15],[7,16],[7,18],[8,9],[8,10],[8,11],[8,14],[8,16],[8,19],[9,10],[9,13],[9,17],[9,18],[9,20],[10,12],[10,13],[10,18],[10,19],[11,12],[11,14],[11,18],[12,16],[12,17],[12,19],[12,20],[13,20],[14,16],[14,17],[14,18],[14,19],[16,20],[17,18]],"costs":[[4,68,14,66],[82,53,72,86],[95,119,48,63],[86,113,59,87],[114,111
+
+===== FILE: rec14.log (2758 bytes) =====
+===== 14 1 SPEC 554
+Network Projection
+An unknown unweighted undirected network with no self-loops transmits the sum of input probe values at each vertex's adjacent vertices. The exported measurement bus permutes canonical vertex positions. Two complete label-calibration observations are damaged, and each output channel has sparse false probe measurements. Recover the entire edge list and export permutation.
+
+Canonical answer: edges as `Vxx>Vyy` with smaller ID first, sorted and comma-separated, `|` canonical zero-based indices in exported slot order, comma-separated.
+===== 14 1 DATA 14861
+[{"name":"network.json","json":{"nodes":["V00","V01","V02","V03","V04","V05","V06","V07","V08","V09","V10","V11","V12","V13","V14","V15","V16","V17","V18","V19","V20","V21","V22","V23","V24"],"label_calibration":[[[655,713,584,579,810,914,725,934,849,831,506,601,647,717,711,880,516,973,624,590,777,830,993,746,877],[717,777,579,746,993,810,647,506,849,590,830,831,711,601,877,624,713,880,584,914,934,973,655,725,516]],[[929,933,801,916,627,746,914,846,607,505,738,824,778,721,940,910,538,884,631,704,546,857,652,907,535],[721,546,916,907,652,627,778,738,607,704,857,505,940,824,535,631,933,910,801,746,846,884,929,914,538]],[[928,576,956,901,951,931,906,954,861,743,580,913,972,688,964,950,653,850,8
+===== 14 2 SPEC 703
+Resonance Kernel
+A fictional discrete filter adds an unknown constant bias to a nine-tap weighted sum. Calibration stimuli are listed from newest sample to oldest sample. Nine of the calibration readings were replaced. The newest coefficient equals one, and all coefficients and bias are bounded as specified. The capture is a circularly rotated recording of the successive causal outputs for ASCII message samples; the eight history samples precede the start of the message. Recover the kernel, bias and chronological rotation, then invert the filter and validate the ASCII message by its CRC.
+
+Canonical answer: the complete message, `|`, the nine newest-first coefficients plus bias, comma-separated.
+===== 14 2 DATA 2148
+[{"name":"impulse-calibration.json","json":{"kernel_length":9,"coefficient_range":[-3,3],"bias_range":[-50,50],"faults":9,"trials":[[[-6,14,-9,9,6,-16,18,4,-19],-227],[[16,-12,14,16,20,3,7,-7,20],486],[[-18,-14,-7,-12,-6,2,-6,-10,12],49],[[-1,10,-4,18,-17,5,10,-3,-20],-90],[[-7,3,-19,-19,-17,-1,-10,2,10],81],[[-18,4,6,6,-5,14,-17,-20,9],280],[[-5,-1,-11,-15,-3,-9,-18,-8,17],40],[[-4,13,-11,-9,0,-17,8,9,-20],-119],[[-5,-17,2,10,-11,17,-15,-18,-17],62],[[16,20,-12,4,1,1,6,15,-6],-71],[[13,6,-14,19,-16,3,4,0,8],237],[[5,5,18,-18,20,4,-1,1,-19],6],[[1,-8,-16,6,7,19,-10,-11,3],-3],[[7,12,-7,-15,10,1,-3,6,17],8],[[7,-2,2,-1,-3,-18,16,2,20],760],[[15,-3,2,-6,3,-6,-13,0,1],39],[[7,-15,-20,3,-20,-2,1
+
+===== FILE: rec15.log (1996 bytes) =====
+===== 15 1 SPEC 488
+Latent Channel
+A monitoring decoder assigns one hidden state per observation. Transition i to j costs transition_cost[i][j]; assigning observed symbol o to state j costs emission_cost[j][o]. The predecessor before observation zero is start and the final hidden state must equal terminal. Minimize total cost, resolving ties by the lexicographically smallest full state path.
+
+Canonical answer: optimum decimal cost, `|`, full hidden-state label sequence using the supplied state alphabet.
+===== 15 1 DATA 802
+[{"name":"automaton.json","json":{"states":"ABCDEFGH","transition_cost":[[2,5,7,3,3,5,5,4],[7,4,6,1,4,4,6,2],[7,3,7,4,5,2,4,6],[4,6,4,7,5,7,4,4],[5,4,1,7,3,7,5,2],[6,5,4,1,6,6,5,1],[4,7,2,4,1,6,4,7],[6,1,7,6,7,2,6,5]],"emission_cost":[[12,10,7,9,1,5,6,4],[11,13,1,7,5,4,8,6],[9,4,3,8,10,6,11,1],[12,8,9,1,3,11,2,6],[7,1,11,2,3,9,13,12],[9,3,10,11,12,2,4,5],[11,1,10,5,8,7,3,9],[11,3,8,12,13,4,9,10]],"start":0,"terminal":7,"observations":[3,0,7,1,3,3,5,3,6,6,3,5,6,3,7,4,2,6,5,2,0,5,0,6,6,1,6,0,0,1,6,0,6,3,6,1,2,3,2,6,0,2,3,6,2,4,4,7,1,6,7,4,4,6,1,0,5,1,5,5,5,0,3,2,1,7,6,5,7,5,2,3,7,1,6,4,4,4,2,0,5,2,7,1,3,1,0,5,1,6,7,0,4,6,0,0,3,2,6,2,6,1,2,2,4,3,0,3,1,1,5,5,6,5,1,6,6,1,1,2,3,7,3,6,1,3,0,7,3,5,7
+===== 15 2 SPEC 196
+State Bus
+Each row lists state,input,output,next-state. Every state has a distinct input-to-output bijection. Target input began at state zero.
+
+Canonical answer: input symbols with no separators.
+===== 15 2 DATA 514
+[{"name":"observations.json","json":{"probes":[[2,0,0,0],[0,2,0,1],[1,3,3,1],[2,1,3,3],[0,0,3,3],[3,0,0,0],[4,0,2,3],[4,2,3,0],[3,3,1,1],[1,0,2,3],[0,1,1,4],[2,3,1,4],[1,2,0,2],[2,2,2,1],[4,1,0,4],[0,3,2,1],[3,1,2,0],[1,1,1,3],[4,3,1,2],[3,2,3,4]],"target":[0,0,3,3,3,3,1,2,1,3,2,3,3,3,0,1,1,2,3,2,2,2,1,0,2,0,2,2,0,1,3,1,2,0,1,2,2,2,3,1,0,2,2,1,3,3,1,3,2,3,3,3,2,2,2,3,0,2,2,2,2,1,1,0,3,3,1,3,3,3,2,0,2,3,1,0,1,3,2,0,3,3,1,3,2],"answer_sha256":"a635d44a1b7e3b2c937383582ebf5bd369345f6227042e6327747407a34eea12"}}]
+
+===== FILE: rec16.log (2543 bytes) =====
+===== 16 1 SPEC 1000
+Locked Circuit: Clockwork Labyrinth
+Navigate from S to X, starting at time zero. # is impassable. The first entry into each a,b,c tile picks up its one consumable key; revisiting does not replenish it. The first entry into door A,B,C consumes the corresponding key and permanently opens that door. Switches 1,2,3,4 toggle their own bit on every entry. ! requires all four bits set, % requires bits 1 and 3 set, and ? may be entered only if arrival time modulo 5 is 0 or 1. Entering ~ terrain costs three time units; any other orthogonal move costs one. Wait W on the current tile costs one, does not toggle or collect anything, and is allowed even on a gate. X can be entered only with all keys picked up, all doors permanently open and all switch bits set. Start with no keys, no open doors and all bits off. Find the minimum-time valid route within the time limit. Break ties by lexicographic move string over D,L,R,U,W.
+
+Canonical answer: `time|movement-string`, using only D,L,R,U,W for movement.
+===== 16 1 DATA 436
+[{"name":"labyrinth.json","json":{"rows":["###################","##B#.##X...!.....##","#..#~#....#~#..~..#","#?~##.##....#~.##.#","#~#...#...~4#....~#","#..#!.#.#~.?#..#..#","#~.#.#!...####..%.#","#...~#.~1.......###","#~...###~...3.##.%#","#.c~#....b.....#..#","#..###........S.#.#","#.~..2.....#......#","#?.##~.#....##~..##","##.~.#.~....?..#..#","#!C.A#....#....%~##","#~.....#a#..%#~#.##","###################"],"time_limit":148}}]
+===== 16 2 SPEC 306
+Predicate Machine
+Each physical opcode denotes one of modulus 3,5,7,11. For a,b,c distinct, if cell[b] mod m < cell[c] mod m then cell[a]+=cell[b] modulo 256, otherwise cell[a] XOR=cell[c]. The opcode-to-modulus map is unknown, all traces authentic.
+
+Canonical answer: initial register bytes lowercase hex.
+===== 16 2 DATA 61604
+[{"name":"observations.json","json":{"probes":[[[6,44,4,134,98,33,19,246],[[52,1,0,7],[162,5,7,2],[162,7,5,4],[52,2,5,1],[41,4,5,2],[162,1,5,3],[162,7,6,4]],[6,92,222,134,121,23,19,237]],[[194,188,111,114,129,226,0,163],[[140,5,4,0],[162,4,1,6],[41,7,0,5],[162,3,6,0],[140,1,6,3],[41,3,5,7],[52,1,2,0]],[194,126,111,23,129,32,0,101]],[[181,50,7,233,125,169,37,203],[[41,3,0,6],[140,2,6,0],[52,4,7,0],[162,4,5,1],[140,6,0,7],[162,2,1,0],[162,4,3,6]],[181,50,7,204,189,169,218,203]],[[191,108,207,123,198,168,213,216],[[140,3,6,7],[162,5,7,4],[140,7,3,1],[52,1,7,3],[162,1,0,4],[52,5,6,4],[162,4,1,6]],[191,9,207,163,19,168,213,180]],[[9,131,34,36,229,128,67,137],[[162,0,4,2],[162,6,1,5],[52,7,6,3],[1
+
