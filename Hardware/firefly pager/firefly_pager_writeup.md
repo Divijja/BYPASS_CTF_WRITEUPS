@@ -131,9 +131,3 @@ decoy: BYPASS_CTF{WR0NG_D3C0Y_PATH}
 ```
 BYPASS_CTF{F0LLOW_THE_C4LL_GR4PH}
 ```
-
-## Takeaways
-
-- Start at the reset vector and follow the calls.
-- A function being called does not mean its result matters. Trace the data to the output.
-- A flag-shaped string is not proof. The decoy was made to be found first.
