@@ -1,13 +1,24 @@
-# BYPASS_CTF_WRITEUPS
+<h1 align="center">BYPASS_CTF_WRITEUPS</h1>
 
-Event:	BypassCTF <2026-27>
-Team:	<Flag4h0lics>
-Authors:	<Divija G K> (@rexy_17)
-          <Aditya P S> (@Optius_Prime)
-          
-Rank	<21>
+<table align="center">
+  <tr>
+    <td><b>Event</b></td>
+    <td>BypassCTF 2026-27</td>
+  </tr>
+  <tr>
+    <td><b>Team</b></td>
+    <td>Flag4h0lics</td>
+  </tr>
+  <tr>
+    <td><b>Authors</b></td>
+    <td>Divija G K (@rexy_17)<br>Aditya P S (@Optius_Prime)</td>
+  </tr>
+  <tr>
+    <td><b>Rank</b></td>
+    <td>21</td>
+  </tr>
+</table>
 
-This repository contains my write-ups for the BypassCTF challenges, organised by category such as Web, Crypto, Forensics, Reverse Engineering, OSINT and Misc. Each write-up explains the challenge, the approach I took, the tools I used and the steps that led to the solution, with scripts and screenshots where needed.
+<p>This repository contains our write-ups for the BypassCTF challenges, organised by category such as Web, Crypto, Forensics, Reverse Engineering, OSINT and Misc. Each write-up explains the challenge, the approach we took, the tools we used and the steps that led to the solution, with scripts and screenshots where needed.</p>
 
-I created this repository for my submission and as a personal reference for future CTFs. It may also help others who are learning cybersecurity. All content is for educational purposes only, and the techniques should be used only on systems you own or have permission to test.
-
+<p>We created this repository for our submission and as a personal reference for future CTFs. It may also help others who are learning cybersecurity. All content is for educational purposes only, and the techniques should be used only on systems you own or have permission to test.</p>
