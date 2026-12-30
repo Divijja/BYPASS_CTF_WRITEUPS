@@ -1,0 +1,3 @@
+import sys;sys.path.insert(0,'.')
+from el import *;from fin import fin;from lib import *
+A,B=load(17);a1=feedback(A['observations'][0]['json']);a2=echo(B);print(a1,a2);fin(17,a1,a2)
