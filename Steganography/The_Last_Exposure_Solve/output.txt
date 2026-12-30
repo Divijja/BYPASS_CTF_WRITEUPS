@@ -1,0 +1,4 @@
+20 pairs
+decoy   BYPASS_CTF{th3_w4rd_w4s_n3v3r_3mpty} 28aba32f
+decoy   BYPASS_CTF{th3_r3l4y_n3v3r_w3nt_d4rk} a769b943
+VALID   BYPASS_CTF{th3_c4m3r4_n3v3r_bl1nk3d} 61c61436
